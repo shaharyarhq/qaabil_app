@@ -94,7 +94,9 @@ class MemberApi {
               : 'Your account cannot access this member feature.',
         404 => 'This resource is no longer available.',
         422 =>
-          path.endsWith('/block-author')
+          path == 'me' && (data['errors'] as Map?)?.containsKey('name') == true
+              ? 'Choose an available username of up to 60 characters.'
+              : path.endsWith('/block-author')
               ? 'This author cannot be blocked.'
               : path.endsWith('/report')
               ? 'Enter a short reason for the report.'
@@ -225,14 +227,19 @@ class MemberApi {
   Future<Member> updateProfile(
     String token,
     String fullName,
-    String school,
-  ) async {
+    String school, {
+    String? username,
+  }) async {
     return _parseProfile(
       await _request(
         'me',
         token: token,
         post: true,
-        body: {'full_name': fullName.trim(), 'school': school.trim()},
+        body: {
+          'full_name': fullName.trim(),
+          'school': school.trim(),
+          if (username != null) 'name': username,
+        },
       ),
     );
   }

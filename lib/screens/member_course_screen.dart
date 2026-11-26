@@ -300,13 +300,38 @@ class _CourseHero extends StatelessWidget {
                     ],
                   ],
                 );
-                final counters = Wrap(
-                  spacing: tablet ? 12 : 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final (count, label) in stats)
-                      _CourseStat(count: count, label: label, tablet: tablet),
-                  ],
+                final counters = LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 600 ? 4 : 2;
+                    final spacing = tablet ? 12.0 : 8.0;
+                    return Column(
+                      spacing: spacing,
+                      children: [
+                        for (
+                          var start = 0;
+                          start < stats.length;
+                          start += columns
+                        )
+                          IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: spacing,
+                              children: [
+                                for (final (count, label)
+                                    in stats.skip(start).take(columns))
+                                  Expanded(
+                                    child: _CourseStat(
+                                      count: count,
+                                      label: label,
+                                      tablet: tablet,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 );
                 return Padding(
                   padding: EdgeInsets.symmetric(
@@ -336,7 +361,7 @@ class _CourseHero extends StatelessWidget {
                           children: [
                             Expanded(child: intro),
                             const SizedBox(width: 32),
-                            Flexible(child: counters),
+                            Expanded(child: counters),
                           ],
                         )
                       else ...[
@@ -474,6 +499,7 @@ class _CourseStat extends StatelessWidget {
     ),
     child: Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
           '$count',
@@ -1057,6 +1083,7 @@ class _ObjectiveStep extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = AppPalette.of(context);
     final status = isMember ? objective.status : 'not_started';
     final statusColor = switch (status) {
       'mastery' => AppPalette.of(context).teal,
@@ -1076,13 +1103,14 @@ class _ObjectiveStep extends StatelessWidget {
       children: [
         DecoratedBox(
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: AppPalette.of(context).dark
-                  ? const [Color(0xFF4B3522), Color(0xFF352A21)]
-                  : const [Color(0xFFFFE2B5), Color(0xFFFFF0D9)],
-            ),
+            color: palette.dark ? Colors.white : null,
+            gradient: palette.dark
+                ? null
+                : const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFFFFE2B5), Color(0xFFFFF0D9)],
+                  ),
             border: Border(
               top: BorderSide(color: AppPalette.of(context).border),
             ),
@@ -1110,14 +1138,28 @@ class _ObjectiveStep extends StatelessWidget {
                   child: Text(
                     objective.name,
                     style: AppTextStyles.label.copyWith(
-                      color: AppPalette.of(context).textPrimary,
+                      color: palette.dark
+                          ? AppColors.navy
+                          : palette.textPrimary,
                     ),
                   ),
                 ),
                 if (isMember) ...[
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
-                    style: _courseActionStyle(context),
+                    style: palette.dark
+                        ? _courseActionStyle(context).copyWith(
+                            foregroundColor: const WidgetStatePropertyAll(
+                              AppColors.navy,
+                            ),
+                            backgroundColor: const WidgetStatePropertyAll(
+                              AppColors.navyTint,
+                            ),
+                            side: const WidgetStatePropertyAll(
+                              BorderSide(color: AppColors.border),
+                            ),
+                          )
+                        : _courseActionStyle(context),
                     onPressed: openResources,
                     icon: const Icon(Icons.filter_list_rounded, size: 16),
                     label: const Text('All videos'),
@@ -1149,52 +1191,54 @@ class _ObjectiveStep extends StatelessWidget {
     );
   }
 
-  Widget _footer(
-    BuildContext context,
-    String status,
-    List<LessonNote> notes,
-  ) => _CourseFooter(
-    kind: 'objective',
-    resourceId: objective.id,
-    notes: notes,
-    quizPath: objective.quizPath,
-    onOpenQuiz: onOpenQuiz,
-    progress: Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        Text('PROGRESS', style: AppTextStyles.eyebrow.copyWith(fontSize: 10)),
-        for (final (value, label, color) in [
-          ('behind', 'Falling Behind', AppPalette.of(context).error),
-          ('practice', 'Need More Practice', AppPalette.of(context).amberText),
-          ('mastery', 'Mastery Reached', AppPalette.of(context).teal),
-        ])
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            decoration: BoxDecoration(
-              color: status == value ? color.withValues(alpha: .08) : null,
-              border: Border.all(
-                color: status == value
-                    ? color.withValues(alpha: .30)
-                    : AppPalette.of(context).border,
+  Widget _footer(BuildContext context, String status, List<LessonNote> notes) =>
+      _CourseFooter(
+        kind: 'objective',
+        resourceId: objective.id,
+        notes: notes,
+        quizPath: objective.quizPath,
+        onOpenQuiz: onOpenQuiz,
+        progress: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 4,
+          children: [
+            Text('Progress:', style: AppTextStyles.label),
+            for (final (value, label, color) in [
+              ('behind', 'Falling Behind', AppPalette.of(context).error),
+              ('practice', 'Needs Practice', AppPalette.of(context).amberText),
+              ('mastery', 'Mastery Reached', AppPalette.of(context).teal),
+            ])
+              Semantics(
+                selected: status == value,
+                child: Row(
+                  spacing: 8,
+                  children: [
+                    Icon(
+                      status == value ? Icons.check_circle : Icons.circle,
+                      size: 12,
+                      color: status == value
+                          ? color
+                          : AppPalette.of(context).textMuted,
+                    ),
+                    Flexible(
+                      child: Text(
+                        label,
+                        style: AppTextStyles.caption.copyWith(
+                          color: status == value
+                              ? color
+                              : AppPalette.of(context).textMuted,
+                          fontWeight: status == value
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Text(
-              label,
-              style: AppTextStyles.caption.copyWith(
-                color: status == value
-                    ? color
-                    : AppPalette.of(context).textMuted,
-                fontSize: 10,
-                fontWeight: status == value ? FontWeight.w800 : FontWeight.w600,
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
+          ],
+        ),
+      );
 }
 
 class _CourseFooter extends StatelessWidget {

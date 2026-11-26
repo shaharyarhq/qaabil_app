@@ -141,8 +141,13 @@ class MemberSession extends ChangeNotifier {
     }
   }
 
-  Future<void> updateProfile(String fullName, String school) =>
-      _changeProfile((token) => api.updateProfile(token, fullName, school));
+  Future<void> updateProfile(
+    String fullName,
+    String school, {
+    String? username,
+  }) => _changeProfile(
+    (token) => api.updateProfile(token, fullName, school, username: username),
+  );
 
   Future<void> updateAvatar(Uint8List bytes, String filename) =>
       _changeProfile((token) => api.updateAvatar(token, bytes, filename));

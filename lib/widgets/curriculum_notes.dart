@@ -62,6 +62,8 @@ class _CurriculumNotesState extends State<CurriculumNotes> {
       return const SizedBox.shrink();
     }
     final inHero = widget.kind == 'course';
+    final palette = AppPalette.of(context);
+    final useWhiteButton = palette.dark && !inHero;
     final title = inHero ? 'Course notes' : 'Download ${widget.kind} notes';
     final buttons = [
       for (final note in widget.notes)
@@ -71,8 +73,12 @@ class _CurriculumNotesState extends State<CurriculumNotes> {
             style: OutlinedButton.styleFrom(
               foregroundColor: inHero
                   ? Colors.white
-                  : AppPalette.of(context).accent,
-              backgroundColor: widget.tint,
+                  : useWhiteButton
+                  ? AppColors.navy
+                  : palette.accent,
+              backgroundColor: useWhiteButton ? Colors.white : widget.tint,
+              disabledForegroundColor: useWhiteButton ? AppColors.navy : null,
+              disabledBackgroundColor: useWhiteButton ? Colors.white : null,
               side: BorderSide(
                 color: inHero
                     ? const Color(0x20FFFFFF)
@@ -90,7 +96,11 @@ class _CurriculumNotesState extends State<CurriculumNotes> {
               ),
             ),
             onPressed: _opening == null ? () => _open(note) : null,
-            icon: Icon(Icons.download_rounded, size: 14, color: widget.accent),
+            icon: Icon(
+              Icons.download_rounded,
+              size: 14,
+              color: useWhiteButton ? AppColors.navy : widget.accent,
+            ),
             label: Text(_opening == note.id ? 'Opening…' : title),
           ),
         ),

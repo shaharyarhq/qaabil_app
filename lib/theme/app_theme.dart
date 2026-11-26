@@ -32,6 +32,7 @@ class AppTheme {
       error: palette.error,
     );
 
+    final navigationForeground = palette.dark ? AppColors.navy : Colors.white;
     final buttonShape = RoundedRectangleBorder(borderRadius: AppRadius.button);
 
     return ThemeData(
@@ -130,18 +131,19 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: palette.surface,
+        backgroundColor: palette.dark ? Colors.white : AppColors.navy,
         elevation: 0,
         height: 80,
-        indicatorColor: Colors.transparent,
-        labelTextStyle: WidgetStateProperty.resolveWith(
-          (states) => TextStyle(
+        indicatorColor: navigationForeground.withValues(alpha: 0.15),
+        iconTheme: WidgetStatePropertyAll(
+          IconThemeData(color: navigationForeground, size: 25),
+        ),
+        labelTextStyle: WidgetStatePropertyAll(
+          TextStyle(
             fontFamily: AppTextStyles.sans,
             fontSize: 11,
             fontWeight: FontWeight.w800,
-            color: states.contains(WidgetState.selected)
-                ? palette.accent
-                : palette.textMuted,
+            color: navigationForeground,
           ),
         ),
       ),

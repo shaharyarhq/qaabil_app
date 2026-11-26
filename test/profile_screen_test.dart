@@ -47,7 +47,7 @@ void main() {
           jsonEncode({
             'user': {
               'id': 1,
-              'name': 'demo-member',
+              'name': saves.length == 2 ? 'updated-member' : 'demo-member',
               'email': 'member@example.test',
               'full_name': saves.length == 2 ? 'Updated Member' : 'Demo Member',
               'school': saves.length == 2 ? null : 'Demo School',
@@ -78,7 +78,7 @@ void main() {
 
     expect(find.text('Personal Information'), findsOneWidget);
     final fields = find.byType(EditableText);
-    expect(tester.widget<EditableText>(fields.at(0)).readOnly, isTrue);
+    expect(tester.widget<EditableText>(fields.at(0)).readOnly, isFalse);
     expect(tester.widget<EditableText>(fields.at(1)).readOnly, isTrue);
     final fullName = find.ancestor(
       of: fields.at(2),
@@ -96,6 +96,7 @@ void main() {
     expect(find.text('Use 120 characters or fewer.'), findsOneWidget);
     expect(saves, isEmpty);
 
+    await tester.enterText(fields.at(0), '  updated-member  ');
     await tester.enterText(fullName, '  Updated Member  ');
     await tester.enterText(school, '');
     await tester.tap(update);
@@ -107,7 +108,12 @@ void main() {
 
     await tester.tap(update);
     await tester.pumpAndSettle();
-    expect(saves.last, {'full_name': 'Updated Member', 'school': ''});
+    expect(saves.last, {
+      'name': 'updated-member',
+      'full_name': 'Updated Member',
+      'school': '',
+    });
+    expect(session.member!.name, 'updated-member');
     expect(find.text('Profile updated successfully!'), findsOneWidget);
     expect(find.text('Updated Member'), findsOneWidget);
     expect(session.member!.school, isNull);

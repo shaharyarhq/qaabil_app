@@ -126,6 +126,7 @@ class _PersonalInformation extends StatefulWidget {
 }
 
 class _PersonalInformationState extends State<_PersonalInformation> {
+  late final _username = TextEditingController(text: widget.member.name);
   late final _name = TextEditingController(text: widget.member.fullName);
   late final _school = TextEditingController(text: widget.member.school);
   final _form = GlobalKey<FormState>();
@@ -135,6 +136,7 @@ class _PersonalInformationState extends State<_PersonalInformation> {
 
   @override
   void dispose() {
+    _username.dispose();
     _name.dispose();
     _school.dispose();
     super.dispose();
@@ -157,9 +159,16 @@ class _PersonalInformationState extends State<_PersonalInformation> {
       _error = null;
     });
     try {
-      await widget.session.updateProfile(_name.text, _school.text);
+      await widget.session.updateProfile(
+        _name.text,
+        _school.text,
+        username: _username.text.trim() == widget.member.name
+            ? null
+            : _username.text.trim(),
+      );
       final saved = widget.session.member;
       if (!mounted || saved == null || saved.id != widget.member.id) return;
+      _username.text = saved.name;
       _name.text = saved.fullName ?? '';
       _school.text = saved.school ?? '';
       ScaffoldMessenger.of(context)
@@ -258,12 +267,17 @@ class _PersonalInformationState extends State<_PersonalInformation> {
         _ProfileField(
           label: 'Username',
           child: TextFormField(
-            key: ValueKey(widget.member.name),
-            initialValue: widget.member.name,
-            readOnly: true,
-            decoration: const InputDecoration(
-              suffixIcon: Icon(Icons.lock_outline, size: 18),
-            ),
+            controller: _username,
+            enabled: enabled,
+            textInputAction: TextInputAction.next,
+            validator: (value) {
+              final username = (value ?? '').trim();
+              if (username.isEmpty) return 'Enter a username.';
+              if (username.runes.length > 60) {
+                return 'Use 60 characters or fewer.';
+              }
+              return null;
+            },
           ),
         ),
         _ProfileField(

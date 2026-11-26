@@ -8,6 +8,8 @@ import 'package:qaabil_mobile/auth/member_session.dart';
 import 'package:qaabil_mobile/main.dart';
 import 'package:qaabil_mobile/services/member_api.dart';
 
+import 'package:qaabil_mobile/theme/app_colors.dart';
+
 import 'support/public_catalogue.dart';
 
 class _Store implements TokenStore {
@@ -57,6 +59,21 @@ void main() {
     final saved = <ThemeMode>[];
     await openCourses(tester, saveThemeMode: (mode) async => saved.add(mode));
 
+    void expectNavigationColors(Color background, Color foreground) {
+      final nav = tester.element(find.byType(NavigationBar));
+      final theme = NavigationBarTheme.of(nav);
+      expect(theme.backgroundColor, background);
+      for (final states in [
+        <WidgetState>{},
+        {WidgetState.selected},
+      ]) {
+        expect(theme.labelTextStyle!.resolve(states)!.color, foreground);
+        expect(theme.iconTheme!.resolve(states)!.color, foreground);
+      }
+    }
+
+    expectNavigationColors(AppColors.navy, Colors.white);
+
     await tester.tap(find.text('Profile'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Appearance'));
@@ -64,6 +81,7 @@ void main() {
     await tester.tap(find.text('Dark'));
     await tester.pumpAndSettle();
     expect(saved, [ThemeMode.dark]);
+    expectNavigationColors(Colors.white, AppColors.navy);
 
     await tester.tap(find.text('Courses'));
     await tester.pumpAndSettle();
