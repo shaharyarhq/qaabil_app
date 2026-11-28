@@ -11,6 +11,7 @@ import 'package:qaabil_mobile/main.dart';
 import 'package:qaabil_mobile/services/member_api.dart';
 
 import 'support/public_catalogue.dart';
+import 'support/quiz_play_fixture.dart';
 
 class _TokenStore implements TokenStore {
   String? token;
@@ -216,7 +217,7 @@ void main() {
   );
 
   testWidgets(
-    'An objective quiz opens the member site and refreshes progress on return',
+    'An objective quiz opens its native intro and refreshes progress on return',
     (tester) async {
       const launcher = MethodChannel('plugins.flutter.io/url_launcher');
       final messenger = tester.binding.defaultBinaryMessenger;
@@ -229,6 +230,38 @@ void main() {
       var graded = false;
       var courseRequests = 0;
       await _open(tester, (request) async {
+        if (request.url.path.endsWith('/play')) {
+          return _json({'data': quizPlayFixture(id: 161, quizId: 61)});
+        }
+        if (request.url.path.endsWith('/submit')) {
+          graded = true;
+          return _json({
+            'data': quizPlayFixture(id: 161, quizId: 61, status: 'graded'),
+          });
+        }
+        if (request.url.path.endsWith('/quizzes/61/attempt') ||
+            request.url.path.endsWith('/quiz-attempts/161')) {
+          return _json({
+            'data': {
+              'id': 161,
+              'quiz_id': 61,
+              'title': 'Quiz objective',
+              'course_name': 'Real Accounting',
+              'level': 'objective',
+              'question_count': 2,
+              'total_marks': 2,
+              'status': graded ? 'graded' : 'in_progress',
+              'resumed': false,
+              'web_path': graded
+                  ? '/member/quiz/161/result'
+                  : '/member/quiz/61/take',
+              'instructions': ['Review answers before submitting.'],
+              'earned_marks': graded ? 2 : null,
+              'percentage': graded ? 100 : null,
+            },
+          });
+        }
+
         if (request.url.path.endsWith('/courses/41')) {
           courseRequests++;
           return _json({
@@ -286,15 +319,24 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(quiz);
       await tester.pumpAndSettle();
-      expect(launches.single.method, 'launch');
-      expect(
-        launches.single.arguments['url'],
-        'https://example.test/member/quiz/61/take',
+      expect(find.text('Quiz objective'), findsOneWidget);
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Start quiz'),
       );
-
-      graded = true;
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await tester.tap(find.widgetWithText(FilledButton, 'Start quiz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Select the even numbers.'), findsOneWidget);
+      await tester.ensureVisible(find.text('Submit quiz'));
+      await tester.tap(find.text('Submit quiz'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, 'Submit'));
+      await tester.pumpAndSettle();
+      expect(find.text('Quiz result'), findsOneWidget);
+      expect(launches, isEmpty);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(FilledButton, 'View result'), findsOneWidget);
+      await tester.pageBack();
       await tester.pumpAndSettle();
       expect(courseRequests, 2);
       expect(_statusMarker('Mastery'), findsOneWidget);

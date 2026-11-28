@@ -118,7 +118,7 @@ verification. No real member credentials were used during implementation.
 
 ### Objective quizzes from Course content
 
-- The authenticated course detail adds a relative `quiz_path` for sections, chapters, and objectives with a configured quiz and at least one question in their own pool. The app opens the existing member quiz on the API server's origin in the device browser, using the website sign-in.
+- The authenticated course detail adds a relative `quiz_path` for sections, chapters, and objectives with a configured quiz and at least one question in their own pool. The app opens its native quiz introduction and player using the member API; returning refreshes progress.
 - The existing Laravel quiz grades the attempt and writes objective progress. Flutter reloads the course on return. Pull to refresh in Course content or My Learning to fetch current progress manually.
 - The local Excel objective **SUM, AVERAGE, COUNT** has one practice question in quiz 61.
 
@@ -346,8 +346,9 @@ Implemented locally before the UI overhaul:
 - Materials: video learning_materials, video notes (legacy quiz_attachments field)
   and objective notes remain distinguishable. The tab appears only with usable
   files or a configured HTTPS quiz link. Downloads require the scoped token;
-  metadata never contains storage paths. Quiz links open in the device browser
-  without app tokens; web sign-in may be required. Native quiz taking is not added.
+  metadata never contains storage paths. Recognized Qaabil quiz routes open the
+  native quiz flow. Other configured external practice links keep their browser
+  destination without transmitting app tokens.
 - Supported files: PDF, PPT/PPTX, DOC/DOCX, TXT and PNG/JPG/JPEG/WebP, max 20 MiB.
   Existing path traversal, symlink, format and disk-root guards apply. Opening a
   file uses the device's installed viewer; this is not private storage migration.
@@ -423,3 +424,63 @@ unverified. No production deployment was performed.
 - Read-only local-data checks found two available course files, one section file
   and one chapter file. No existing member or curriculum records were changed;
   no test accounts were created. No schema migration or production deployment.
+
+## Native quizzes (local, November 27)
+
+Course quiz actions and recognized Qaabil lesson quiz links now stay inside the
+app. The introduction starts/resumes an attempt; the native player saves one
+answer at a time and displays pending grading or the completed result.
+
+All routes below require the existing member token and scope attempts/files to
+its owner. Disabled courses are rejected. Responses use `Cache-Control: no-store`.
+
+- `POST member/quizzes/{quiz}/attempt`: start/resume metadata.
+- `GET member/quiz-attempts/{attempt}`: metadata/status.
+- `GET member/quiz-attempts/{attempt}/play`: question controls and saved answers;
+  reference answers/correct choices appear only after grading.
+- `POST .../questions/{question}/start`: starts a timed question once; reopening
+  preserves its deadline. Client countdown uses server time plus elapsed time.
+- `POST .../questions/{question}/answer`: JSON `answer`, optional `self_mark`.
+  Validates option/blank IDs and stores untimed drafts or accepted timed state.
+  Expired questions retain their last server-accepted answer.
+- `POST .../questions/{question}/upload`: multipart `file`, up to 10 MB; supported
+  PDF, common images, text, Word and PowerPoint. Only file-answer questions accept
+  uploads, and submitted/expired questions reject them.
+- `GET .../questions/{question}/suggested`: suggested-answer files for the same
+  paragraph/file types where the website permits revealing them.
+- `GET .../files/{file}`: authenticated question, suggested or student attachment.
+- `POST .../submit`: freezes saved answers and grades, or retries a pending grade.
+  Repeating a completed submission returns its result, without another attempt.
+- `GET .../pdf`: the owner's completed result PDF through the existing renderer.
+
+Laravel web and native API share `QuizGrading`; scoring, AI feedback, frozen
+submissions, result snapshots and objective progress rules remain common.
+Deploy migration `2026_11_27_000000_add_native_quiz_drafts.php` with these routes.
+The preceding November 26 quiz migrations and history backfill are also required.
+Do not ship the new app against an older production backend.
+
+Automated checks cover all nine answer families, expiry, failed saves, retry
+handling, privacy and native navigation. External links manually configured on
+video records remain external when they are not Qaabil quiz routes. Result email
+sharing and a browseable attempt-history list are not yet native controls.
+
+Live Android verification found and fixed an uncaught file-selector document read
+crash. `QuizAnswerPicker` now uses the app's Android `pickDocument` handler, with
+bounded copying, original filenames, cancellation/read-error handling and cache
+cleanup. It opens the standard Downloads root. No new storage permissions were
+added. Waydroid's external-storage provider can reject a file that its Downloads
+provider reads correctly. Other platforms retain file_selector. Live attempt 33
+verified all nine types at 22/22, including four real AI grades and an actual
+32-byte document selected/uploaded through Downloads. Separate live timer attempt
+35 verified deadline continuity, expiry locking and rejected late edits (expected
+2/4). The all-types screenshot artifact step stalled after grading; record the
+verified attempt separately from the standalone passing timer test.
+
+
+## November 28 visual polish and release
+
+Quiz introduction/player/results now use website-style panels, a prominent timer,
+fixed save/navigation footer, navy/amber score hero and colored answer breakdown.
+Both themes, small phones at 200% text and tablets are covered. Backend scoring
+and deadline behavior are unchanged. See [release instructions](quiz-release.md)
+for the required backend deployment before installing the production-URL APK.

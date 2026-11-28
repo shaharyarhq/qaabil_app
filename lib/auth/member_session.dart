@@ -6,6 +6,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../services/member_api.dart';
 import 'member.dart';
 import '../models/member_course.dart';
+import '../models/quiz_introduction.dart';
+import '../models/quiz_play.dart';
 import '../models/objective_resources.dart';
 import '../models/video_details.dart';
 import '../models/past_papers.dart';
@@ -160,6 +162,51 @@ class MemberSession extends ChangeNotifier {
       _notify();
     }
   }
+
+  Future<QuizPlay> playQuiz(int id) =>
+      _authorized((token) => api.playQuiz(token, id));
+  Future<QuizPlay> startQuizQuestion(int id, int question) =>
+      _authorized((token) => api.startQuizQuestion(token, id, question));
+  Future<QuizPlay> saveQuizAnswer(
+    int id,
+    int question,
+    dynamic answer,
+    int? selfMark,
+  ) => _authorized(
+    (token) => api.saveQuizAnswer(token, id, question, answer, selfMark),
+  );
+  Future<QuizPlay> submitQuiz(int id) =>
+      _authorized((token) => api.submitQuiz(token, id));
+  Future<QuizPlay> uploadQuizAnswer(
+    int id,
+    int question,
+    String name,
+    Uint8List bytes,
+  ) => _authorized(
+    (token) => api.uploadQuizAnswer(token, id, question, name, bytes),
+  );
+  Future<List<LessonNote>> quizSuggested(int id, int question) =>
+      _authorized((token) => api.quizSuggested(token, id, question));
+  Future<Uint8List> quizFile(int id, int file) =>
+      _authorized((token) => api.quizFile(token, id, file));
+  Future<void> openQuizFile(int id, LessonNote file) async {
+    final token = _token;
+    final bytes = await quizFile(id, file.id);
+    await _noteFiles.open(
+      file,
+      bytes,
+      () => token != null && token == _token && member != null,
+    );
+  }
+
+  Future<void> openQuizPdf(int id) =>
+      _openProgressReport(id, 'quiz-result-$id.pdf', api.quizPdf);
+
+  Future<QuizIntroduction> startQuiz(int quizId) =>
+      _authorized((token) => api.startQuiz(token, quizId));
+
+  Future<QuizIntroduction> quizAttempt(int attemptId) =>
+      _authorized((token) => api.quizAttempt(token, attemptId));
 
   Future<MemberCoursePage> courses({int page = 1, String search = ''}) =>
       _authorized((token) => api.courses(token, page: page, search: search));

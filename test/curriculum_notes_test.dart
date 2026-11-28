@@ -89,6 +89,29 @@ Future<MemberSession> _open(
       }
       expect(request.headers['Authorization'], 'Bearer token');
       expect(request.url.queryParameters, isEmpty);
+      final quiz = RegExp(r'/quizzes/([0-9]+)/attempt$')
+          .firstMatch(request.url.path);
+      if (quiz != null) {
+        expect(request.method, 'POST');
+        final id = int.parse(quiz.group(1)!);
+        return _json({
+          'data': {
+            'id': id + 1000,
+            'quiz_id': id,
+            'title': 'Real course quiz',
+            'course_name': 'Real course',
+            'level': 'objective',
+            'question_count': 2,
+            'total_marks': 3,
+            'status': 'in_progress',
+            'resumed': false,
+            'web_path': '/member/quiz/$id/take',
+            'instructions': ['Review answers before submitting.'],
+            'earned_marks': null,
+            'percentage': null,
+          },
+        });
+      }
       if (request.url.path.endsWith('/objectives/40/resources')) {
         return _json({
           'data': {
@@ -217,12 +240,14 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(quiz);
       await tester.pumpAndSettle();
+      expect(find.text('Real course quiz'), findsOneWidget);
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Start quiz'),
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
     }
-    expect(launches, [
-      'https://example.test/member/quiz/40/take',
-      'https://example.test/member/quiz/30/take',
-      'https://example.test/member/quiz/20/take',
-    ]);
+    expect(launches, isEmpty);
 
     tester.view.physicalSize = const Size(800, 1200);
     await tester.pumpAndSettle();

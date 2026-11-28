@@ -5,6 +5,7 @@ import '../auth/member_session.dart';
 import '../models/objective_resources.dart';
 import '../models/video_details.dart';
 import '../screens/lesson_video_screen.dart';
+import '../screens/quiz_introduction_screen.dart';
 import '../screens/member_course_screen.dart';
 import '../screens/objective_resources_screen.dart';
 import '../services/member_api.dart';
@@ -341,17 +342,35 @@ class _VideoMaterialsState extends State<VideoMaterials> {
     }
   }
 
+  int? get _nativeQuizId {
+    final link = widget.quizUrl;
+    if (link == null) return null;
+    final match = RegExp(r'^/member/quiz/([0-9]+)/take$').firstMatch(link.path);
+    if (match == null) return null;
+    final apiOrigin = Uri.tryParse(SessionScope.of(context).api.baseUrl)
+        ?.origin;
+    if (link.origin != apiOrigin && link.host != 'qaabil.io') return null;
+    return int.tryParse(match.group(1)!);
+  }
+
   Future<void> _quiz() async {
     final link = widget.quizUrl;
     if (link == null) return;
     setState(() => _error = null);
     try {
+      final id = _nativeQuizId;
+      if (id != null) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => QuizIntroductionScreen(quizId: id)),
+        );
+        return;
+      }
       if (!await launchUrl(link, mode: LaunchMode.externalApplication)) {
         throw const ApiException('No browser could open this quiz.');
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'Could not open the quiz in your browser.');
+        setState(() => _error = 'Could not open this quiz.');
       }
     }
   }
@@ -387,7 +406,9 @@ class _VideoMaterialsState extends State<VideoMaterials> {
               style: AppTextStyles.label.copyWith(color: Colors.white),
             ),
             subtitle: Text(
-              'Opens ${url.host} in your browser',
+              _nativeQuizId != null
+                  ? 'Answer and review in Qaabil'
+                  : 'Opens ${url.host} in your browser',
               style: AppTextStyles.caption.copyWith(color: Colors.white70),
             ),
             trailing: const Icon(

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import android.provider.MediaStore
@@ -24,12 +25,37 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 val maxBytes = call.argument<Number>("maxBytes")?.toLong()
                 when {
-                    call.method != "pickVideo" && call.method != "pickPhoto" -> result.notImplemented()
+                    call.method !in setOf("pickVideo", "pickPhoto", "pickDocument") -> result.notImplemented()
                     maxBytes == null || maxBytes <= 0 -> result.error("invalid_limit", null, null)
                     pickerResult != null -> result.error("busy", null, null)
+                    call.method == "pickDocument" -> openDocumentPicker(maxBytes, result)
                     else -> openMediaPicker(maxBytes, call.method == "pickPhoto", result)
                 }
             }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun openDocumentPicker(maxBytes: Long, result: MethodChannel.Result) {
+        pickerResult = result
+        fileSizeLimit = maxBytes
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "*/*"
+            putExtra(Intent.EXTRA_MIME_TYPES, arrayOf(
+                "application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain",
+                "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                "application/vnd.ms-powerpoint", "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+            ))
+            putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildRootUri(
+                "com.android.providers.downloads.documents", "downloads",
+            ))
+        }
+        try {
+            startActivityForResult(intent, MEDIA_REQUEST)
+        } catch (_: Exception) {
+            pickerResult = null
+            result.error("picker_unavailable", null, null)
+        }
     }
 
     @Suppress("DEPRECATION")
@@ -95,8 +121,16 @@ class MainActivity : FlutterActivity() {
             } ?: "upload"
             val file = File.createTempFile("qaabil-media-", ".upload", cacheDir)
             temporary = file
-            val input = contentResolver.openInputStream(uri)
-                ?: throw IOException("No stream for selected media")
+            // Some document providers fail their typed-asset route. The direct
+            // provider file descriptor uses the same user-granted content URI.
+            val input = try {
+                contentResolver.openInputStream(uri)
+            } catch (_: Exception) {
+                val descriptor = contentResolver.acquireContentProviderClient(uri)?.use { client ->
+                    client.openFile(uri, "r")
+                }
+                descriptor?.let { ParcelFileDescriptor.AutoCloseInputStream(it) }
+            } ?: throw IOException("No stream for selected media")
             input.use { source ->
                 file.outputStream().use { destination ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)

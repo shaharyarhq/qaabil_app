@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/member_session.dart';
+import 'quiz_introduction_screen.dart';
 import '../models/member_course.dart';
 import '../models/objective_resources.dart';
 import '../services/member_api.dart';
@@ -100,21 +100,30 @@ class _MemberCourseScreenState extends State<MemberCourseScreen> {
     if (_launchingQuiz) return;
     _launchingQuiz = true;
     try {
-      final url = SessionScope.of(context).api.quizUrl(path);
-      _returningFromQuiz = true;
-      if (!await launchUrl(url, mode: LaunchMode.externalApplication)) {
-        throw const ApiException('Could not open the quiz in your browser.');
+      SessionScope.of(context).api.quizUrl(path);
+      final match = RegExp(r'^/member/quiz/([0-9]+)/take$').firstMatch(path);
+      if (match == null) {
+        throw const ApiException('This quiz link is unavailable.');
       }
+      _returningFromQuiz = true;
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              QuizIntroductionScreen(quizId: int.parse(match.group(1)!)),
+        ),
+      );
+      if (mounted) await _refreshCourse();
     } catch (_) {
       _returningFromQuiz = false;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not open the quiz in your browser.'),
+            content: Text('Could not open this quiz. Please try again.'),
           ),
         );
       }
     } finally {
+      _returningFromQuiz = false;
       _launchingQuiz = false;
     }
   }

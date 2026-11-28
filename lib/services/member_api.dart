@@ -6,6 +6,8 @@ import 'package:http/http.dart' as http;
 
 import '../auth/member.dart';
 import '../models/member_course.dart';
+import '../models/quiz_introduction.dart';
+import '../models/quiz_play.dart';
 import '../models/catalogue_course.dart';
 import '../models/objective_resources.dart';
 import '../models/video_details.dart';
@@ -238,7 +240,7 @@ class MemberApi {
         body: {
           'full_name': fullName.trim(),
           'school': school.trim(),
-          if (username != null) 'name': username,
+          'name': ?username,
         },
       ),
     );
@@ -552,8 +554,232 @@ class MemberApi {
 
   Uri courseWebsiteUrl(int id) => _baseUri().replace(path: '/courses/$id');
 
+  Future<Map<String, dynamic>> _quizRequest(
+    String token,
+    String path, {
+    Map<String, dynamic>? body,
+    bool post = false,
+    Duration timeout = const Duration(seconds: 30),
+  }) async {
+    try {
+      final headers = {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      };
+      final response =
+          await (post
+                  ? _client.post(
+                      _uri(path),
+                      headers: headers,
+                      body: jsonEncode(body ?? {}),
+                    )
+                  : _client.get(_uri(path), headers: headers))
+              .timeout(timeout);
+      return _quizResponse(response);
+    } on TimeoutException {
+      throw const ApiException(
+        'The quiz request timed out. Reopen the attempt to check whether it was saved.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'Cannot reach the quiz service. Check your connection and retry.',
+      );
+    }
+  }
+
+  Map<String, dynamic> _quizResponse(http.Response response) {
+    final status = response.statusCode;
+    if (status == 401 || status == 403) {
+      throw ApiException(
+        'Your session has expired. Please log in again.',
+        status: status,
+      );
+    }
+    if (status == 429) {
+      throw const ApiException(
+        'Too many quiz requests. Wait a minute, then retry.',
+        status: 429,
+      );
+    }
+    if (status == 409) {
+      throw const ApiException(
+        'This quiz has changed or was submitted. Reload to see its current state.',
+        status: 409,
+      );
+    }
+    if (status == 422) {
+      throw const ApiException(
+        'Check your answers and file format. File answers require an upload and a score from 0 to 100.',
+        status: 422,
+      );
+    }
+    if (status < 200 || status >= 300) {
+      throw ApiException(
+        status == 404 ? 'This quiz is no longer available.' : 'The quiz service is unavailable. Your saved attempt can be reopened.',
+        status: status,
+      );
+    }
+    try {
+      return jsonDecode(response.body) as Map<String, dynamic>;
+    } catch (_) {
+      throw const ApiException(
+        'The quiz service returned an unexpected response.',
+      );
+    }
+  }
+
+  QuizPlay _quizPlay(Map<String, dynamic> data, int id) {
+    try {
+      final result = QuizPlay.fromJson(data['data'] as Map<String, dynamic>);
+      if (result.id != id ||
+          !{'in_progress', 'pending', 'graded'}.contains(result.status)) {
+        throw const FormatException();
+      }
+      return result;
+    } catch (_) {
+      throw const ApiException(
+        'The quiz service returned an unexpected attempt.',
+      );
+    }
+  }
+
+  Future<QuizPlay> playQuiz(String token, int id) async =>
+      _quizPlay(await _quizRequest(token, 'quiz-attempts/$id/play'), id);
+
+  Future<QuizPlay> startQuizQuestion(
+    String token,
+    int id,
+    int question,
+  ) async => _quizPlay(
+    await _quizRequest(
+      token,
+      'quiz-attempts/$id/questions/$question/start',
+      post: true,
+    ),
+    id,
+  );
+
+  Future<QuizPlay> saveQuizAnswer(
+    String token,
+    int id,
+    int question,
+    dynamic answer,
+    int? selfMark,
+  ) async => _quizPlay(
+    await _quizRequest(
+      token,
+      'quiz-attempts/$id/questions/$question/answer',
+      post: true,
+      body: {'answer': answer, 'self_mark': selfMark},
+    ),
+    id,
+  );
+
+  Future<QuizPlay> submitQuiz(String token, int id) async => _quizPlay(
+    await _quizRequest(
+      token,
+      'quiz-attempts/$id/submit',
+      post: true,
+      timeout: const Duration(seconds: 120),
+    ),
+    id,
+  );
+
+  Future<List<LessonNote>> quizSuggested(
+    String token,
+    int id,
+    int question,
+  ) async {
+    final response = await _quizRequest(
+      token,
+      'quiz-attempts/$id/questions/$question/suggested',
+    );
+    return (response['data'] as List)
+        .map((f) => LessonNote.fromJson(Map<String, dynamic>.from(f)))
+        .toList();
+  }
+
+  Future<Uint8List> quizFile(String token, int id, int file) =>
+      _download(token, 'quiz-attempts/$id/files/$file');
+  Future<Uint8List> quizPdf(String token, int id) =>
+      _download(token, 'quiz-attempts/$id/pdf');
+
+  Future<QuizPlay> uploadQuizAnswer(
+    String token,
+    int id,
+    int question,
+    String name,
+    Uint8List bytes,
+  ) async {
+    if (bytes.isEmpty || bytes.length > 10 * 1024 * 1024) {
+      throw const ApiException('Choose a non-empty file up to 10 MB.');
+    }
+    final request =
+        http.MultipartRequest(
+            'POST',
+            _uri('quiz-attempts/$id/questions/$question/upload'),
+          )
+          ..headers.addAll({
+            'Accept': 'application/json',
+            'Authorization': 'Bearer $token',
+          })
+          ..files.add(
+            http.MultipartFile.fromBytes('file', bytes, filename: name),
+          );
+    try {
+      final response = await http.Response.fromStream(
+        await _client.send(request),
+      ).timeout(const Duration(seconds: 60));
+      return _quizPlay(_quizResponse(response), id);
+    } on TimeoutException {
+      throw const ApiException(
+        'The upload timed out. Reload to check whether it was saved.',
+      );
+    } on http.ClientException {
+      throw const ApiException('The upload failed. Check your connection.');
+    }
+  }
+
+  Future<QuizIntroduction> startQuiz(String token, int quizId) async {
+    final data = await _request(
+      'quizzes/$quizId/attempt',
+      token: token,
+      post: true,
+    );
+    final intro = _parseQuizIntroduction(data);
+    if (intro.quizId != quizId) {
+      throw const ApiException(
+        'The learning service returned an unexpected quiz.',
+      );
+    }
+    return intro;
+  }
+
+  Future<QuizIntroduction> quizAttempt(String token, int attemptId) async {
+    final intro = _parseQuizIntroduction(
+      await _request('quiz-attempts/$attemptId', token: token),
+    );
+    if (intro.id != attemptId) {
+      throw const ApiException(
+        'The learning service returned an unexpected quiz.',
+      );
+    }
+    return intro;
+  }
+
+  QuizIntroduction _parseQuizIntroduction(Map<String, dynamic> data) {
+    try {
+      return QuizIntroduction.fromJson(data['data'] as Map<String, dynamic>);
+    } catch (_) {
+      throw const ApiException(
+        'The learning service returned an unexpected quiz.',
+      );
+    }
+  }
+
   Uri quizUrl(String path) {
-    if (!RegExp(r'^/member/quiz/[0-9]+/take$').hasMatch(path)) {
+    if (!RegExp(r'^/member/quiz/[0-9]+/(take|result)$').hasMatch(path)) {
       throw const ApiException('This quiz link is unavailable.');
     }
     return _baseUri().replace(path: path);
