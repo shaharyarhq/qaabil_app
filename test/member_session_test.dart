@@ -27,6 +27,7 @@ class MemoryTokenStore implements TokenStore {
 }
 
 const user = {
+  'age_band': 'adult',
   'id': 7,
   'name': 'Test Member',
   'email': 'member@example.test',

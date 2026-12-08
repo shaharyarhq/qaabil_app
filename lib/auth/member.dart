@@ -7,6 +7,7 @@ class Member {
     this.fullName,
     this.school,
     this.avatarUrl,
+    this.ageBand,
   });
 
   final int id;
@@ -15,6 +16,9 @@ class Member {
   final String? fullName;
   final String? school;
   final Uri? avatarUrl;
+  final String? ageBand;
+  bool get canLearn => ageBand == 'teen' || ageBand == 'adult';
+  bool get canUseExternalServices => ageBand == 'adult';
 
   factory Member.fromJson(Map<String, dynamic> json, {Uri? origin}) {
     final avatar = json['avatar_url'];
@@ -23,6 +27,7 @@ class Member {
         : null;
     final resolved = uri == null ? null : origin?.resolveUri(uri) ?? uri;
     return Member(
+      ageBand: json['age_band'] as String?,
       id: json['id'] as int,
       name: json['name'] as String,
       email: json['email'] as String,

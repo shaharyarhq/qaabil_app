@@ -1,5 +1,8 @@
 package com.example.qaabil_mobile
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.os.Bundle
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -19,8 +22,24 @@ class MainActivity : FlutterActivity() {
     private var pickerResult: MethodChannel.Result? = null
     private var fileSizeLimit = 0L
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = NotificationChannel(
+                "qaabil_streaks", "Learning reminders", NotificationManager.IMPORTANCE_DEFAULT
+            ).apply { description = "Quiz streak reminders you choose to receive" }
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qaabil/timezone")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "getTimezone") result.success(java.util.TimeZone.getDefault().id)
+                else result.notImplemented()
+            }
+
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "qaabil/video_picker")
             .setMethodCallHandler { call, result ->
                 val maxBytes = call.argument<Number>("maxBytes")?.toLong()

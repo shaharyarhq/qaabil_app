@@ -1,3 +1,5 @@
+import 'support/streak_fixture.dart';
+
 import 'dart:async';
 import 'dart:convert';
 
@@ -28,7 +30,12 @@ class _TokenStore implements TokenStore {
   }
 }
 
-const _user = {'id': 3, 'name': 'Student', 'email': 'student@example.test'};
+const _user = {
+  'age_band': 'adult',
+  'id': 3,
+  'name': 'Student',
+  'email': 'student@example.test',
+};
 const _progress = {
   'total': 5,
   'started': 3,
@@ -74,6 +81,9 @@ Future<MemberSession> _open(
       }
       if (request.url.path.endsWith('/me')) return _json({'user': _user});
       if (request.url.path.endsWith('/logout')) return _json({});
+      if (request.url.path.endsWith('/streak')) {
+        return _json({'data': streakFixture()});
+      }
       expectSync(request.headers['Authorization'], 'Bearer token');
       return respond(request);
     }),
@@ -129,6 +139,8 @@ void main() {
           },
         });
       });
+      await tester.ensureVisible(find.text('Overview'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Overview'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Appearance'));
@@ -311,6 +323,8 @@ void main() {
           ),
         );
       });
+      await tester.ensureVisible(find.text('Open course'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Open course'));
       await tester.pumpAndSettle();
       expect(_statusMarker('Practice'), findsOneWidget);
@@ -425,6 +439,8 @@ void main() {
       expect(find.text('Real Accounting'), findsOneWidget);
       expect(find.text('60% objectives started'), findsOneWidget);
       expect(find.textContaining('20% mastered'), findsOneWidget);
+      await tester.ensureVisible(find.text('Open course'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Open course'));
       await tester.pumpAndSettle();
       expect(find.text('Actual section'), findsOneWidget);
@@ -470,6 +486,8 @@ void main() {
     await _open(tester, (_) async => _json(_page(courses: [])));
     expect(find.text('No learning progress yet'), findsOneWidget);
     expect(find.text('Real Accounting'), findsNothing);
+    await tester.ensureVisible(find.text('Browse courses'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Browse courses'));
     await tester.pumpAndSettle();
     expect(find.text('ALL COURSES'), findsOneWidget);
@@ -504,6 +522,8 @@ void main() {
       await tester.tap(find.text('Retry'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Load more courses'));
+      await tester.ensureVisible(find.text('Load more courses'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Load more courses'));
       await tester.pumpAndSettle();
       await tester.scrollUntilVisible(

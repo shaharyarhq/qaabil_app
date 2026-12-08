@@ -40,6 +40,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
   Future<bool>? _saving;
   Timer? _ticker, _debounce;
   bool _busy = true;
+  bool _aiSharingAccepted = false;
   String? _error;
 
   bool get _active =>
@@ -80,6 +81,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
       _session = session;
       _memberId = session.member?.id;
       _state = null;
+      _aiSharingAccepted = false;
       _answers.clear();
       _marks.clear();
       _dirty.clear();
@@ -116,7 +118,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
   void _accept(QuizPlay value, {bool hydrate = false}) {
     final changedPhase = _state?.status != value.status;
     _state = value;
-    if (changedPhase) _scrollToTop();
+    if (changedPhase) {
+      _scrollToTop();
+      if (value.graded) unawaited(_session?.refreshStreak());
+    }
     _serverTime = value.serverTime;
     _clock.reset();
     _clock.start();
@@ -269,13 +274,40 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
   Future<void> _submit() async {
     final generation = _generation;
     if (_busy) return;
-    if (!_state!.pending) {
+    final hasWrittenExplanation =
+        (_state!.pending && _state!.usesAiGrading) ||
+        _state!.questions.any(
+          (q) =>
+              q.hasExplanation &&
+              (_map(
+                    _answers[q.id],
+                  )['explanation']?.toString().trim().isNotEmpty ??
+                  false),
+        );
+    final hasPlainWrittenAnswer = _state!.questions.any(
+      (q) =>
+          (q.type == 'short_answer' || q.type == 'paragraph') &&
+          (_answers[q.id]?.toString().trim().isNotEmpty ?? false),
+    );
+    final sharingEligible = _session?.member?.canUseExternalServices == true;
+    final sharesExplanation =
+        (hasWrittenExplanation || hasPlainWrittenAnswer) && sharingEligible;
+    if (!_state!.pending || (sharesExplanation && !_aiSharingAccepted)) {
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Submit quiz?'),
-          content: const Text(
-            'Your saved answers will be locked and graded. You can review your result afterwards.',
+          title: Text(
+            sharesExplanation ? 'Submit with AI grading?' : 'Submit quiz?',
+          ),
+          content: SingleChildScrollView(
+            child: Text(
+              sharesExplanation
+                  ? 'Your written explanations, question text and reference answers will be sent to Groq, our AI grading provider, to generate marks and feedback. Do not include private personal information in your answers. By choosing Agree and submit, you allow this sharing for this attempt. Choose Keep reviewing to cancel this request. Your answers will then be locked for grading.'
+                  : (hasWrittenExplanation || hasPlainWrittenAnswer) &&
+                        !sharingEligible
+                  ? 'AI sharing is unavailable for your age range. Your answers will be saved, but written explanations will remain pending until an eligible grading method is available. You can choose Keep reviewing to go back.'
+                  : 'Your saved answers will be locked and graded. You can review your result afterwards.',
+            ),
           ),
           actions: [
             TextButton(
@@ -284,12 +316,13 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
             ),
             FilledButton(
               onPressed: () => Navigator.pop(context, true),
-              child: const Text('Submit'),
+              child: Text(sharesExplanation ? 'Agree and submit' : 'Submit'),
             ),
           ],
         ),
       );
       if (confirmed != true || !_valid(generation)) return;
+      if (sharesExplanation) _aiSharingAccepted = true;
     }
     _debounce?.cancel();
     setState(() {
@@ -298,7 +331,10 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
     });
     try {
       if (!await _saveAll() || !_valid(generation)) return;
-      final result = await _session!.submitQuiz(widget.attemptId);
+      final result = await _session!.submitQuiz(
+        widget.attemptId,
+        aiConsent: sharesExplanation && _aiSharingAccepted,
+      );
       if (_valid(generation)) setState(() => _accept(result, hydrate: true));
     } catch (e) {
       if (_valid(generation)) setState(() => _error = _message(e));
@@ -608,7 +644,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
             keyboardType: TextInputType.number,
             decoration: const InputDecoration(
               labelText: 'Your score (0–100%)',
-              helperText: 'Review the suggested answer, then enter your score.',
+              helperText: 'After uploading, review the suggested answer and enter your score. No file means zero marks.',
             ),
             onChanged: (value) {
               final number = int.tryParse(value);
@@ -766,6 +802,7 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
           percentage: value.percentage ?? 0,
           earned: earned,
           total: value.totalMarks,
+          onRetake: () => Navigator.pop(context, true),
         ),
         const SizedBox(height: 20),
         LayoutBuilder(
@@ -922,14 +959,16 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
           label: const Text('Download result PDF'),
         ),
         const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () => Navigator.pop(context, true),
-          icon: const Icon(Icons.refresh),
-          label: const Text('Retake quiz'),
+        Center(
+          child: FilledButton.icon(
+            onPressed: () => Navigator.pop(context, true),
+            icon: const Icon(Icons.refresh),
+            label: const Text('Retake quiz'),
+          ),
         ),
         TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Back'),
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Back to Course'),
         ),
       ],
     );
@@ -1177,7 +1216,9 @@ class _QuizPlayScreenState extends State<QuizPlayScreen>
             ? const Center(child: CircularProgressIndicator())
             : SingleChildScrollView(
                 controller: _scroll,
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 400 ? 16 : 24,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [

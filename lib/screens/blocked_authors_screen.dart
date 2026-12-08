@@ -50,7 +50,7 @@ class _BlockedAuthorsScreenState extends State<BlockedAuthorsScreen> {
           return const Center(child: CircularProgressIndicator());
         }
         return ListView(
-          padding: const EdgeInsets.all(AppSpacing.screen),
+          padding: EdgeInsets.all(AppSpacing.screenFor(context)),
           children: [
             if (snapshot.hasError) ...[
               const Text('Could not load blocked authors.'),

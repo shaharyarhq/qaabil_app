@@ -8,6 +8,7 @@ import 'member.dart';
 import '../models/member_course.dart';
 import '../models/quiz_introduction.dart';
 import '../models/quiz_play.dart';
+import '../models/learning_streak.dart';
 import '../models/objective_resources.dart';
 import '../models/video_details.dart';
 import '../models/past_papers.dart';
@@ -127,7 +128,9 @@ class MemberSession extends ChangeNotifier {
       }
       return result;
     } on ApiException catch (e) {
-      if (_token == token && (e.status == 401 || e.status == 403)) {
+      if (_token == token &&
+          (e.status == 401 ||
+              (e.status == 403 && e.code != 'age_restricted'))) {
         _token = null;
         member = null;
         error = e.message;
@@ -175,8 +178,8 @@ class MemberSession extends ChangeNotifier {
   ) => _authorized(
     (token) => api.saveQuizAnswer(token, id, question, answer, selfMark),
   );
-  Future<QuizPlay> submitQuiz(int id) =>
-      _authorized((token) => api.submitQuiz(token, id));
+  Future<QuizPlay> submitQuiz(int id, {bool aiConsent = false}) =>
+      _authorized((token) => api.submitQuiz(token, id, aiConsent: aiConsent));
   Future<QuizPlay> uploadQuizAnswer(
     int id,
     int question,
@@ -201,6 +204,52 @@ class MemberSession extends ChangeNotifier {
 
   Future<void> openQuizPdf(int id) =>
       _openProgressReport(id, 'quiz-result-$id.pdf', api.quizPdf);
+
+  LearningStreak? _cachedStreak;
+  String? _streakToken;
+  Future<void>? _refreshingStreak;
+  String? _refreshStreakToken;
+  LearningStreak? get currentStreak =>
+      member != null && _streakToken == _token ? _cachedStreak : null;
+
+  Future<LearningStreak> streak({Map<String, String>? preferences}) async {
+    final token = _token;
+    final value = await _authorized(
+      (token) => api.streak(token, preferences: preferences),
+    );
+    if (!_closed && token != null && token == _token && member != null) {
+      _cachedStreak = value;
+      _streakToken = token;
+      _notify();
+    }
+    return value;
+  }
+
+  Future<void> refreshStreak() {
+    final running = _refreshingStreak;
+    if (running != null && _refreshStreakToken == _token) return running;
+    _refreshStreakToken = _token;
+    final task = _refreshStreak();
+    _refreshingStreak = task;
+    task.whenComplete(() {
+      if (identical(_refreshingStreak, task)) _refreshingStreak = null;
+    });
+    return task;
+  }
+
+  Future<void> _refreshStreak() async {
+    if (member?.canLearn != true) return;
+    try {
+      await streak();
+    } catch (_) {
+      /* Header never blocks learning on network failure. */
+    }
+  }
+
+  Future<void> registerStreakDevice(String deviceToken, String platform) =>
+      _authorized(
+        (token) => api.registerStreakDevice(token, deviceToken, platform),
+      );
 
   Future<QuizIntroduction> startQuiz(int quizId) =>
       _authorized((token) => api.startQuiz(token, quizId));
@@ -402,6 +451,41 @@ class MemberSession extends ChangeNotifier {
       bytes,
       () => _token != null && _token == token && member != null,
     );
+  }
+
+  Future<void> declareAgeBand(String ageBand) async {
+    final token = _token;
+    if (token == null) throw const ApiException('Please sign in again.');
+    await api.declareAgeBand(token, ageBand);
+    final updated = await api.me(token);
+    if (_token == token) {
+      member = updated;
+      _notify();
+    }
+  }
+
+  Future<String> requestAccountDeletion(String password) async {
+    final token = _token;
+    if (token == null) throw const ApiException('Please sign in again.');
+    final receipt = await api.requestAccountDeletion(token, password);
+    // The server already revoked every token. Clear identity even if OS cache cleanup fails.
+    if (_token == token) {
+      _token = null;
+      member = null;
+      error = null;
+      try {
+        await _store.clear();
+      } catch (_) {
+        /* Revoked server-side. */
+      }
+      try {
+        await _noteFiles.clear();
+      } catch (_) {
+        /* Temporary OS cache. */
+      }
+      _notify();
+    }
+    return receipt;
   }
 
   Future<bool> logout() async {

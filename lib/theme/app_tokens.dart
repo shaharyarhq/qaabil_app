@@ -16,6 +16,8 @@ class AppSpacing {
 
   /// Padding on the left and right edges of every screen.
   static const double screen = 20;
+  static double screenFor(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < 400 ? 16 : 24;
 
   /// Widest a form can get on tablets / landscape, so it doesn't stretch.
   static const double formMaxWidth = 440;

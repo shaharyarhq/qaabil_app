@@ -167,7 +167,7 @@ class _MySubmissionsScreenState extends State<MySubmissionsScreen> {
             onRefresh: () => _load(refresh: true),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.all(AppSpacing.screen),
+              padding: EdgeInsets.all(AppSpacing.screenFor(context)),
               children: [
                 Semantics(
                   header: true,

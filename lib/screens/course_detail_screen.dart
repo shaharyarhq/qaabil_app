@@ -30,7 +30,7 @@ class CourseDetailScreen extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.screen),
+            padding: EdgeInsets.all(AppSpacing.screenFor(context)),
             children: [
               _Breadcrumb(courseTitle: course.title),
               const SizedBox(height: AppSpacing.md),

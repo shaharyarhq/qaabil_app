@@ -408,7 +408,7 @@ class _SubmitVideoScreenState extends State<SubmitVideoScreen> {
       child: Scaffold(
         appBar: const QaabilAppBar(showAppearance: true),
         body: ListView(
-          padding: const EdgeInsets.all(AppSpacing.screen),
+          padding: EdgeInsets.all(AppSpacing.screenFor(context)),
           children: [
             Text(
               editing ? 'Edit video' : 'Submit a video',

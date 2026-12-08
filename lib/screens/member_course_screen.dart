@@ -168,7 +168,7 @@ class _MemberCourseScreenState extends State<MemberCourseScreen> {
             final error = snapshot.error;
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(AppSpacing.screen),
+                padding: EdgeInsets.all(AppSpacing.screenFor(context)),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -1153,7 +1153,17 @@ class _ObjectiveStep extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (isMember) ...[
+                if (isMember && MediaQuery.sizeOf(context).width < 480) ...[
+                  const SizedBox(width: 8),
+                  IconButton.outlined(
+                    onPressed: openResources,
+                    tooltip: 'All videos and notes',
+                    style: palette.dark
+                        ? IconButton.styleFrom(foregroundColor: AppColors.navy)
+                        : null,
+                    icon: const Icon(Icons.video_library_outlined),
+                  ),
+                ] else if (isMember) ...[
                   const SizedBox(width: 8),
                   OutlinedButton.icon(
                     style: palette.dark

@@ -29,6 +29,7 @@ class _YoutubeVideoState extends State<YoutubeVideo> {
     _loadFailed = false;
     _controller = YoutubePlayerController(
       params: const YoutubePlayerParams(
+        privacyEnhancedMode: true,
         showFullscreenButton: true,
         strictRelatedVideos: true,
       ),

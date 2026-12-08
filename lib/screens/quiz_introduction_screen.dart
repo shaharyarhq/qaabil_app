@@ -63,6 +63,10 @@ class _QuizIntroductionScreenState extends State<QuizIntroductionScreen> {
       final retake = await Navigator.of(context).push<bool>(
         MaterialPageRoute(builder: (_) => QuizPlayScreen(attemptId: intro.id)),
       );
+      if (mounted && retake == false) {
+        Navigator.of(context).pop();
+        return;
+      }
       if (mounted && SessionScope.of(context).member?.id == _memberId) {
         setState(() {
           _future = _fetch(attemptId: retake == true ? null : intro.id);
@@ -88,7 +92,9 @@ class _QuizIntroductionScreenState extends State<QuizIntroductionScreen> {
           if (!snapshot.hasData) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(
+                  MediaQuery.sizeOf(context).width < 400 ? 16 : 24,
+                ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -110,7 +116,9 @@ class _QuizIntroductionScreenState extends State<QuizIntroductionScreen> {
           }
           final intro = snapshot.data!;
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
+            padding: EdgeInsets.all(
+              MediaQuery.sizeOf(context).width < 400 ? 16 : 24,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

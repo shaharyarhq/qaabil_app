@@ -41,7 +41,7 @@ class MemberAreaScreen extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.screen),
+            padding: EdgeInsets.all(AppSpacing.screenFor(context)),
             children: [
               Text('MEMBER SPACE', style: AppTextStyles.eyebrow),
               const SizedBox(height: AppSpacing.sm),

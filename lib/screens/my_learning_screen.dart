@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../widgets/qaabil_app_bar.dart';
 import '../widgets/search_field.dart';
+import '../widgets/streak_card.dart';
 import 'member_sign_in_gate.dart';
 import 'member_course_overview_screen.dart';
 import 'member_course_screen.dart';
@@ -194,6 +195,7 @@ class _MyLearningScreenState extends State<MyLearningScreen> {
                   ),
                 ),
                 const SizedBox(height: 24),
+                StreakCard(key: ValueKey('streak-$_memberId-$_requestVersion')),
                 Material(
                   color: AppPalette.of(context).surface,
                   clipBehavior: Clip.antiAlias,

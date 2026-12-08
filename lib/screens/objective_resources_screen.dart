@@ -86,7 +86,11 @@ class _ObjectiveResourcesScreenState extends State<ObjectiveResourcesScreen> {
     }
   }
 
-  Widget _videoDiscovery(List<LessonVideo> videos, int columns) {
+  Widget _videoDiscovery(
+    List<LessonVideo> videos,
+    int columns, {
+    bool mediaRestricted = false,
+  }) {
     final languages =
         videos.map((video) => video.language).nonNulls.toSet().toList()..sort();
     final creators = Map.fromEntries(
@@ -250,7 +254,9 @@ class _ObjectiveResourcesScreenState extends State<ObjectiveResourcesScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 28),
             child: Text(
-              videos.isEmpty
+              mediaRestricted
+                  ? 'Playback is unavailable for your age range. Learning notes remain available.'
+                  : videos.isEmpty
                   ? 'No approved videos are available yet.'
                   : 'No videos match your search or filters.',
               textAlign: TextAlign.center,
@@ -349,7 +355,7 @@ class _ObjectiveResourcesScreenState extends State<ObjectiveResourcesScreen> {
                   final error = snapshot.error;
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.screen),
+                      padding: EdgeInsets.all(AppSpacing.screenFor(context)),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -397,6 +403,7 @@ class _ObjectiveResourcesScreenState extends State<ObjectiveResourcesScreen> {
                                     : width >= 640
                                     ? 2
                                     : 1,
+                                mediaRestricted: resources.mediaRestricted,
                               ),
                               const SizedBox(height: 32),
                               _notes(resources.notes),

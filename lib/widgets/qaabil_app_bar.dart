@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'qaabil_logo.dart';
+import 'streak_header_indicator.dart';
 import '../theme/app_appearance.dart';
 import '../auth/member_session.dart';
 import '../screens/login_screen.dart';
@@ -27,9 +28,14 @@ class QaabilAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       toolbarHeight: preferredSize.height,
       centerTitle: false,
-      titleSpacing: 20,
-      title: QaabilLogo(height: logoHeight),
+      titleSpacing: MediaQuery.sizeOf(context).width < 400 ? 8 : 20,
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.centerLeft,
+        child: QaabilLogo(height: logoHeight),
+      ),
       actions: [
+        if (session.member != null) const StreakHeaderIndicator(),
         if (showAppearance) const AppearanceMenu(),
         if (session.member == null)
           TextButton(

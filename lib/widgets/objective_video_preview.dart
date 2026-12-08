@@ -90,8 +90,10 @@ class _ObjectiveVideoPreviewState extends State<ObjectiveVideoPreview> {
     }
     final videos = snapshot.data?.videos ?? const <LessonVideo>[];
     if (videos.isEmpty) {
-      return const Text(
-        'No approved videos yet.',
+      return Text(
+        snapshot.data?.mediaRestricted == true
+            ? 'Playback is unavailable for your age range. Learning notes and quizzes remain available.'
+            : 'No approved videos yet.',
         style: AppTextStyles.caption,
       );
     }

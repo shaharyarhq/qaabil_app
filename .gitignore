@@ -51,3 +51,7 @@ app.*.map.json
 /backups/
 /images-of-qaabil-web/
 /docs/backend-findings.md
+
+# Local Firebase client configuration; backend private keys never belong here.
+/android/app/google-services.json
+/ios/Runner/GoogleService-Info.plist

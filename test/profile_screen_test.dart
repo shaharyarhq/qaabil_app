@@ -49,6 +49,7 @@ void main() {
               'id': 1,
               'name': saves.length == 2 ? 'updated-member' : 'demo-member',
               'email': 'member@example.test',
+              'age_band': 'adult',
               'full_name': saves.length == 2 ? 'Updated Member' : 'Demo Member',
               'school': saves.length == 2 ? null : 'Demo School',
             },

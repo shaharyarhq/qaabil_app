@@ -367,7 +367,7 @@ class _LessonVideoScreenState extends State<LessonVideoScreen> {
                   final error = snapshot.error;
                   return Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(AppSpacing.screen),
+                      padding: EdgeInsets.all(AppSpacing.screenFor(context)),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [

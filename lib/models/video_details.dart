@@ -94,11 +94,13 @@ class VideoReview {
     required this.text,
     required this.rating,
     required this.isMine,
+    this.moderationStatus = 'published',
     this.createdAt,
   });
   final int id, rating;
   final String author, text;
   final bool isMine;
+  final String moderationStatus;
   final DateTime? createdAt;
   factory VideoReview.fromJson(Map<String, dynamic> json) => VideoReview(
     id: json['id'] as int,
@@ -106,6 +108,7 @@ class VideoReview {
     text: json['review'] as String? ?? '',
     rating: json['rating'] as int,
     isMine: json['is_mine'] == true,
+    moderationStatus: json['moderation_status'] as String? ?? 'published',
     createdAt: DateTime.tryParse(json['created_at'] as String? ?? ''),
   );
 }

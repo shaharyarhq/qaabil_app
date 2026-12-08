@@ -7,9 +7,7 @@ class WebsiteLinks extends StatelessWidget {
   static final privacy = Uri.https('qaabil.io', '/privacy-policy');
   static final terms = Uri.https('qaabil.io', '/terms-and-conditions');
   static final support = Uri.https('qaabil.io', '/contact');
-  static final accountDeletion = support.replace(
-    queryParameters: {'topic': 'account-deletion'},
-  );
+  static final accountDeletion = Uri.https('qaabil.io', '/account-deletion');
 
   static Future<void> open(BuildContext context, Uri uri) async {
     try {

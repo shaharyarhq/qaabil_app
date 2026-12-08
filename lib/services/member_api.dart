@@ -5,9 +5,11 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../auth/member.dart';
+import 'device_timezone.dart';
 import '../models/member_course.dart';
 import '../models/quiz_introduction.dart';
 import '../models/quiz_play.dart';
+import '../models/learning_streak.dart';
 import '../models/catalogue_course.dart';
 import '../models/objective_resources.dart';
 import '../models/video_details.dart';
@@ -15,13 +17,25 @@ import '../models/past_papers.dart';
 import '../models/video_submission.dart';
 
 class ApiException implements Exception {
-  const ApiException(this.message, {this.status});
+  const ApiException(this.message, {this.status, this.code});
   final String message;
   final int? status;
+  final String? code;
 }
 
 /// Configure the server at build time; credentials never go in the app code.
 class MemberApi {
+  String? _privacyError(http.Response response) {
+    try {
+      final body = jsonDecode(response.body);
+      return body is Map && body['code'] == 'age_restricted'
+          ? 'age_restricted'
+          : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   MemberApi({http.Client? client, String? baseUrl})
     : _client = client ?? http.Client(),
       baseUrl = baseUrl ?? const String.fromEnvironment('API_BASE_URL');
@@ -68,6 +82,8 @@ class MemberApi {
     final uri = _uri(path, public: public);
     final headers = <String, String>{
       'Accept': 'application/json',
+      if (token != null && DeviceTimezone.current != null)
+        'X-Timezone': DeviceTimezone.current!,
       if (token != null) 'Authorization': 'Bearer $token',
     };
     try {
@@ -96,7 +112,10 @@ class MemberApi {
               : 'Your account cannot access this member feature.',
         404 => 'This resource is no longer available.',
         422 =>
-          path == 'me' && (data['errors'] as Map?)?.containsKey('name') == true
+          path.startsWith('streak')
+              ? 'Check the reminder time and timezone. Your timezone cannot change after your first quiz.'
+              : path == 'me' &&
+                    (data['errors'] as Map?)?.containsKey('name') == true
               ? 'Choose an available username of up to 60 characters.'
               : path.endsWith('/block-author')
               ? 'This author cannot be blocked.'
@@ -129,7 +148,13 @@ class MemberApi {
         429 => 'Too many attempts. Please wait a minute and try again.',
         _ => 'The member service is unavailable. Please try again later.',
       };
-      throw ApiException(message, status: response.statusCode);
+      throw ApiException(
+        _privacyError(response) == 'age_restricted'
+            ? 'This feature is unavailable for your age range.'
+            : message,
+        status: response.statusCode,
+        code: _privacyError(response),
+      );
     } on TimeoutException {
       throw const ApiException('The connection timed out. Please try again.');
     } on http.ClientException {
@@ -222,6 +247,25 @@ class MemberApi {
     );
   }
 
+  Future<void> declareAgeBand(String token, String ageBand) async {
+    await _request(
+      'privacy/age',
+      token: token,
+      post: true,
+      body: {'age_band': ageBand},
+    );
+  }
+
+  Future<String> requestAccountDeletion(String token, String password) async {
+    final data = await _request(
+      'privacy/delete-account',
+      token: token,
+      post: true,
+      body: {'password': password, 'confirmation': 'DELETE'},
+    );
+    return data['receipt'] as String;
+  }
+
   Future<Member> me(String token) async {
     return _parseProfile(await _request('me', token: token));
   }
@@ -273,7 +317,13 @@ class MemberApi {
         429 => 'Too many attempts. Please wait a minute and try again.',
         _ => 'Could not update your profile photo. Please try again.',
       };
-      throw ApiException(message, status: response.statusCode);
+      throw ApiException(
+        _privacyError(response) == 'age_restricted'
+            ? 'This feature is unavailable for your age range.'
+            : message,
+        status: response.statusCode,
+        code: _privacyError(response),
+      );
     } on TimeoutException {
       throw const ApiException('The upload timed out. Please try again.');
     } on http.ClientException {
@@ -373,7 +423,13 @@ class MemberApi {
         503 => 'Video file uploads are currently unavailable.',
         _ => 'The video could not be uploaded. Please try again.',
       };
-      throw ApiException(message, status: response.statusCode);
+      throw ApiException(
+        _privacyError(response) == 'age_restricted'
+            ? 'This feature is unavailable for your age range.'
+            : message,
+        status: response.statusCode,
+        code: _privacyError(response),
+      );
     } on TimeoutException {
       throw const ApiException('The upload timed out. Please try again.');
     } on http.ClientException {
@@ -610,7 +666,7 @@ class MemberApi {
     }
     if (status == 422) {
       throw const ApiException(
-        'Check your answers and file format. File answers require an upload and a score from 0 to 100.',
+        'Check your answers and file format. Uploaded answers require a score from 0 to 100; skipped file questions receive zero marks.',
         status: 422,
       );
     }
@@ -642,6 +698,38 @@ class MemberApi {
         'The quiz service returned an unexpected attempt.',
       );
     }
+  }
+
+  Future<LearningStreak> streak(
+    String token, {
+    Map<String, String>? preferences,
+  }) async {
+    final value = await _request(
+      preferences == null ? 'streak' : 'streak/preferences',
+      token: token,
+      post: preferences != null,
+      body: preferences,
+    );
+    try {
+      return LearningStreak.fromJson(value['data'] as Map<String, dynamic>);
+    } catch (_) {
+      throw const ApiException(
+        'The streak service returned an unexpected response.',
+      );
+    }
+  }
+
+  Future<void> registerStreakDevice(
+    String token,
+    String deviceToken,
+    String platform,
+  ) async {
+    await _request(
+      'streak/device',
+      token: token,
+      post: true,
+      body: {'token': deviceToken, 'platform': platform},
+    );
   }
 
   Future<QuizPlay> playQuiz(String token, int id) async =>
@@ -676,10 +764,15 @@ class MemberApi {
     id,
   );
 
-  Future<QuizPlay> submitQuiz(String token, int id) async => _quizPlay(
+  Future<QuizPlay> submitQuiz(
+    String token,
+    int id, {
+    bool aiConsent = false,
+  }) async => _quizPlay(
     await _quizRequest(
       token,
       'quiz-attempts/$id/submit',
+      body: aiConsent ? {'ai_consent': '1'} : null,
       post: true,
       timeout: const Duration(seconds: 120),
     ),

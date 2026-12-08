@@ -1,3 +1,7 @@
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 
 import '../theme/app_colors.dart';
@@ -7,25 +11,23 @@ String quizMarks(num value) =>
     value.toStringAsFixed(2).replaceFirst(RegExp(r'\.?0+$'), '');
 
 class QuizPanel extends StatelessWidget {
-  const QuizPanel({
-    super.key,
-    required this.child,
-    this.padding = const EdgeInsets.all(24),
-  });
+  const QuizPanel({super.key, required this.child, this.padding});
   final Widget child;
-  final EdgeInsetsGeometry padding;
+  final EdgeInsetsGeometry? padding;
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
     return Container(
       width: double.infinity,
-      padding: padding,
+      padding:
+          padding ??
+          EdgeInsets.all(MediaQuery.sizeOf(context).width < 400 ? 16 : 24),
       decoration: BoxDecoration(
         color: palette.surface,
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: palette.border),
       ),
-      child: child,
+      child: Material(type: MaterialType.transparency, child: child),
     );
   }
 }
@@ -244,88 +246,253 @@ class QuizTimerPanel extends StatelessWidget {
   }
 }
 
-class QuizScoreHero extends StatelessWidget {
+class QuizScoreHero extends StatefulWidget {
   const QuizScoreHero({
     super.key,
     required this.percentage,
     required this.earned,
     required this.total,
+    this.onRetake,
   });
   final num percentage, earned, total;
+  final VoidCallback? onRetake;
   @override
-  Widget build(BuildContext context) {
-    final score = percentage.clamp(0, 100);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.navy, AppColors.navyDark],
+  State<QuizScoreHero> createState() => _QuizScoreHeroState();
+}
+
+class _QuizScoreHeroState extends State<QuizScoreHero>
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
+  late final AnimationController _motion = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3700),
+  );
+  AudioPlayer? _audio;
+  static bool _muted = false;
+  bool _started = false;
+  num get percentage => widget.percentage;
+  num get earned => widget.earned;
+  num get total => widget.total;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _motion.value = 1;
+      unawaited(_audio?.stop());
+    } else if (!_started) {
+      _started = true;
+      _motion.forward();
+      unawaited(_play());
+    }
+  }
+
+  Future<void> _play() async {
+    if (_muted) return;
+    try {
+      final player = _audio ??= AudioPlayer();
+      await player.setAudioContext(
+        AudioContext(
+          android: const AudioContextAndroid(
+            contentType: AndroidContentType.sonification,
+            usageType: AndroidUsageType.notification,
+          ),
+          iOS: AudioContextIOS(category: AVAudioSessionCategory.ambient),
         ),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(
-        children: [
-          const QuizEyebrow('Quiz result', onNavy: true),
-          const SizedBox(height: 24),
-          Semantics(
-            label: 'Score ${quizMarks(percentage)} percent',
-            child: ExcludeSemantics(
-              child: SizedBox.square(
-                dimension: 136,
-                child: Stack(
+      );
+      if (!mounted || _muted) return;
+      await player.play(
+        AssetSource(
+          'audio/quiz-${percentage >= 90
+              ? 'high'
+              : percentage >= 60
+              ? 'mid'
+              : 'low'}.wav',
+        ),
+        volume: .5,
+      );
+    } catch (_) {
+      /* Sound must never prevent viewing a result. */
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) unawaited(_audio?.stop());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _motion.dispose();
+    unawaited(_audio?.dispose());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _motion,
+    builder: (context, _) => _buildHero(context),
+  );
+  Widget _buildHero(BuildContext context) {
+    final progress = Curves.easeOutCubic.transform(
+      (_motion.value * 3700 / 1200).clamp(0, 1),
+    );
+    final score = percentage.clamp(0, 100) * progress;
+    return Stack(
+      children: [
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.navy, AppColors.navyDark],
+            ),
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: QuizEyebrow('Quiz result', onNavy: true),
+                  ),
+                  IconButton(
+                    tooltip: _muted
+                        ? 'Enable result sound'
+                        : 'Mute result sound',
+                    color: Colors.white,
+                    onPressed: () {
+                      setState(() => _muted = !_muted);
+                      if (_muted) unawaited(_audio?.stop());
+                    },
+                    icon: Icon(_muted ? Icons.volume_off : Icons.volume_up),
+                  ),
+                ],
+              ),
+              if (widget.onRetake != null)
+                Align(
                   alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: score / 100,
-                        strokeWidth: 8,
-                        strokeCap: StrokeCap.round,
-                        color: AppColors.amber,
-                        backgroundColor: Colors.white12,
-                      ),
+                  child: OutlinedButton.icon(
+                    onPressed: widget.onRetake,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.white10,
+                      side: const BorderSide(color: Colors.white24),
                     ),
-                    Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          '${quizMarks(percentage)}%',
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retake quiz'),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              Semantics(
+                label: 'Score ${quizMarks(percentage)} percent',
+                child: ExcludeSemantics(
+                  child: SizedBox.square(
+                    dimension: 136,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: score / 100,
+                            strokeWidth: 8,
+                            strokeCap: StrokeCap.round,
+                            color: AppColors.amber,
+                            backgroundColor: Colors.white12,
                           ),
                         ),
-                      ),
+                        Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '${quizMarks(progress == 1 ? percentage : score.round())}%',
+                              style: const TextStyle(
+                                fontSize: 32,
+                                fontWeight: FontWeight.w800,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
+              ),
+              const SizedBox(height: 24),
+              Text(
+                percentage >= 90
+                    ? 'You mastered it'
+                    : percentage >= 60
+                    ? 'Solid effort'
+                    : 'Needs another pass',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                '${quizMarks(earned)} / ${quizMarks(total)} marks',
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(color: Colors.white70),
+              ),
+            ],
+          ),
+        ),
+        if (percentage >= 90 &&
+            _motion.value > 1200 / 3700 &&
+            _motion.value < 1 &&
+            !MediaQuery.disableAnimationsOf(context))
+          Positioned.fill(
+            child: IgnorePointer(
+              child: CustomPaint(
+                painter: _QuizConfetti((_motion.value * 3700 - 1200) / 2500),
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text(
-            percentage >= 90
-                ? 'You mastered it'
-                : percentage >= 60
-                ? 'Solid effort'
-                : 'Needs another pass',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.headlineSmall
-                ?.copyWith(color: Colors.white, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            '${quizMarks(earned)} / ${quizMarks(total)} marks',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Colors.white70),
-          ),
-        ],
-      ),
+      ],
     );
   }
+}
+
+class _QuizConfetti extends CustomPainter {
+  _QuizConfetti(this.progress);
+  final double progress;
+  @override
+  void paint(Canvas canvas, Size size) {
+    final random = math.Random(86);
+    const colors = [AppColors.amber, Colors.white, Color(0xff81a7e0)];
+    for (var i = 0; i < 40; i++) {
+      final x = random.nextDouble() * size.width;
+      final delay = random.nextDouble() * .15;
+      final t = ((progress - delay) / (1 - delay)).clamp(0.0, 1.0);
+      final drift = random.nextDouble() * 50 - 25;
+      canvas.save();
+      canvas.translate(
+        x + math.sin(t * 8) * drift,
+        -15 + t * (size.height + 30),
+      );
+      canvas.rotate(t * (i % 6 + 2));
+      canvas.drawRect(
+        const Rect.fromLTWH(-3, -5, 6, 10),
+        Paint()..color = colors[i % 3].withValues(alpha: 1 - t),
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(_QuizConfetti old) => old.progress != progress;
 }

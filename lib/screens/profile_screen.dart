@@ -1,3 +1,5 @@
+import 'account_deletion_screen.dart';
+
 import 'dart:io';
 
 import 'package:file_selector/file_selector.dart';
@@ -13,6 +15,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/app_card.dart';
 import '../widgets/qaabil_app_bar.dart';
 import 'blocked_authors_screen.dart';
+import 'streak_screen.dart';
 import 'member_sign_in_gate.dart';
 import 'my_submissions_screen.dart';
 import '../widgets/website_links.dart';
@@ -35,8 +38,23 @@ class ProfileScreen extends StatelessWidget {
     return Scaffold(
       appBar: const QaabilAppBar(showAppearance: true),
       body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.screen),
+        padding: EdgeInsets.all(AppSpacing.screenFor(context)),
         children: [
+          if (session.member?.ageBand == 'teen')
+            const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: Text(
+                'Your account supports 13+ learning. Public sharing, third-party playback, AI grading and reminders are currently unavailable for your age range.',
+              ),
+            ),
+          ListTile(
+            leading: const Icon(Icons.local_fire_department_outlined),
+            title: const Text('Streak & reminders'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const StreakScreen())),
+          ),
+          const SizedBox(height: 16),
           Text(
             'My Profile',
             style: AppTextStyles.heading.copyWith(
@@ -60,7 +78,14 @@ class ProfileScreen extends StatelessWidget {
                     leading: const Icon(Icons.video_library_outlined),
                     title: const Text('My Video Submissions'),
                     trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: session.busy
+                    subtitle: session.member?.canUseExternalServices == true
+                        ? null
+                        : const Text(
+                            'Public sharing is unavailable for your age range.',
+                          ),
+                    onTap:
+                        session.busy ||
+                            session.member?.canUseExternalServices != true
                         ? null
                         : () => Navigator.of(context).push(
                             MaterialPageRoute(
@@ -100,8 +125,11 @@ class ProfileScreen extends StatelessWidget {
           const WebsiteLinks(),
           Center(
             child: TextButton(
-              onPressed: () =>
-                  WebsiteLinks.open(context, WebsiteLinks.accountDeletion),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const AccountDeletionScreen(),
+                ),
+              ),
               child: const Text('Request account deletion'),
             ),
           ),
@@ -314,7 +342,9 @@ class _PersonalInformationState extends State<_PersonalInformation> {
         ),
       ],
     );
-    final photo = widget.member.avatarUrl;
+    final photo = widget.member.canUseExternalServices
+        ? widget.member.avatarUrl
+        : null;
     final avatar = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -329,7 +359,9 @@ class _PersonalInformationState extends State<_PersonalInformation> {
           child: const Icon(Icons.person_outline_rounded, size: 44),
         ),
         TextButton(
-          onPressed: enabled ? _chooseAvatar : null,
+          onPressed: enabled && widget.member.canUseExternalServices
+              ? _chooseAvatar
+              : null,
           child: Text(
             _updatingAvatar
                 ? 'Updating photo…'

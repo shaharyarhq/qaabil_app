@@ -58,9 +58,11 @@ class ObjectiveResources {
     this.courseId,
     this.courseName,
     this.chapterName,
+    this.mediaRestricted = false,
   });
 
   final String name, description;
+  final bool mediaRestricted;
   final int? courseId;
   final String? courseName, chapterName;
   final List<LessonVideo> videos;
@@ -69,6 +71,7 @@ class ObjectiveResources {
   factory ObjectiveResources.fromJson(Map<String, dynamic> json) {
     final objective = json['objective'] as Map<String, dynamic>;
     return ObjectiveResources(
+      mediaRestricted: json['media_restricted'] == true,
       name: objective['name'] as String,
       description: objective['description'] as String? ?? '',
       courseId: objective['course_id'] as int?,

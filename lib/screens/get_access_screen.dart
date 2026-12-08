@@ -5,7 +5,7 @@ import '../theme/app_tokens.dart';
 import '../widgets/app_card.dart';
 import '../widgets/qaabil_app_bar.dart';
 
-/// Public explanation of Qaabil's contribution model.
+/// Public explanation of available member features.
 class GetAccessScreen extends StatelessWidget {
   const GetAccessScreen({super.key});
 
@@ -18,12 +18,12 @@ class GetAccessScreen extends StatelessWidget {
         child: SizedBox(
           width: double.infinity,
           child: ListView(
-            padding: const EdgeInsets.all(AppSpacing.screen),
+            padding: EdgeInsets.all(AppSpacing.screenFor(context)),
             children: [
               const Text('GET ACCESS', style: AppTextStyles.eyebrow),
               const SizedBox(height: AppSpacing.sm),
               const Text(
-                'Learn. Contribute. Grow.',
+                'Learn. Practise. Share.',
                 style: AppTextStyles.heading,
               ),
               const SizedBox(height: AppSpacing.md),
@@ -34,16 +34,16 @@ class GetAccessScreen extends StatelessWidget {
               const SizedBox(height: AppSpacing.xxl),
               for (final step in const [
                 (
-                  title: '1. Submit a video',
-                  text: 'Teach a learning objective or explain a related question.',
+                  title: '1. Explore courses',
+                  text: 'Browse the course content and find a learning objective.',
                 ),
                 (
-                  title: '2. Get reviewed',
-                  text: 'A moderator reviews the submission and provides feedback.',
+                  title: '2. Practise and progress',
+                  text: 'Sign in to attempt quizzes and keep track of your learning.',
                 ),
                 (
-                  title: '3. Earn access',
-                  text: 'Approved contributions unlock learning access under Qaabil’s access rules.',
+                  title: '3. Share your knowledge',
+                  text: 'Eligible members can submit educational videos for moderator review.',
                 ),
               ])
                 Padding(
@@ -61,7 +61,7 @@ class GetAccessScreen extends StatelessWidget {
                 ),
               const SizedBox(height: AppSpacing.md),
               const Text(
-                'Video submissions and member access are coming to the app.',
+                'Member accounts are available from age 13. Sharing, playback, AI grading and reminders may have additional age or consent restrictions.',
                 style: AppTextStyles.body,
               ),
             ],

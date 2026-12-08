@@ -4,6 +4,7 @@ class QuizPlay {
   QuizPlay.fromJson(Map<String, dynamic> json)
     : id = json['id'] as int,
       quizId = json['quiz_id'] as int,
+      usesAiGrading = json['uses_ai_grading'] == true,
       title = json['title'] as String,
       status = json['status'] as String,
       serverTime = json['server_time'] as int,
@@ -15,6 +16,7 @@ class QuizPlay {
           .toList();
   final int id, quizId, serverTime;
   final String title, status;
+  final bool usesAiGrading;
   final double totalMarks;
   final double? earnedMarks, percentage;
   final List<QuizQuestion> questions;

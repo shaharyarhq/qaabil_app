@@ -184,6 +184,13 @@ class _VideoReviewsState extends State<VideoReviews> {
               review.createdAt!.toLocal().toIso8601String().split('T').first,
               style: AppTextStyles.caption,
             ),
+          if (review.isMine && review.moderationStatus != 'published')
+            Text(
+              review.moderationStatus == 'pending'
+                  ? 'Awaiting moderator approval'
+                  : 'Not published',
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           if (review.text.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(top: AppSpacing.sm),

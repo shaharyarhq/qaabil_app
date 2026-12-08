@@ -41,7 +41,12 @@ Future<MemberSession> _open(
       if (request.url.path.endsWith('/me')) {
         return http.Response(
           jsonEncode({
-            'user': {'id': 1, 'name': 'Member', 'email': 'member@example.test'},
+            'user': {
+              'id': 1,
+              'name': 'Member',
+              'email': 'member@example.test',
+              'age_band': 'adult',
+            },
           }),
           200,
         );
@@ -151,6 +156,12 @@ void main() {
       );
       if (spec.result) {
         expect(find.byType(QuizScoreHero), findsOneWidget);
+        final retake = find.descendant(
+          of: find.byType(QuizScoreHero),
+          matching: find.text('Retake quiz'),
+        );
+        expect(retake, findsOneWidget);
+        expect(tester.getRect(retake).bottom, lessThan(spec.size.height));
         await tester.ensureVisible(find.text('Download result PDF'));
       } else {
         await tester.ensureVisible(find.byType(QuizTimerPanel));
@@ -197,7 +208,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     await _tap(tester, 'Submit quiz');
-    await _tap(tester, 'Submit');
+    await _tap(tester, 'Agree and submit');
     final hero = tester.getRect(find.byType(QuizScoreHero));
     expect(hero.top, greaterThanOrEqualTo(kToolbarHeight));
     expect(hero.top, lessThan(250));
@@ -366,4 +377,37 @@ void main() {
     expect(find.text('Select the even numbers.'), findsNothing);
     expect(find.text('Email address'), findsOneWidget);
   });
+
+  for (final type in ['mcq_with_explanation', 'short_answer', 'paragraph']) {
+    testWidgets('$type sharing needs an explicit affirmative submit', (
+      tester,
+    ) async {
+      var submissions = 0;
+      final q = quizQuestionFixture(
+        type: type,
+        answer: type == 'mcq_with_explanation'
+            ? {'selected': 2, 'explanation': 'My reasoning'}
+            : 'My reasoning',
+      );
+      await _open(
+        tester,
+        (r) async {
+          if (r.url.path.endsWith('/submit')) {
+            submissions++;
+            expect(jsonDecode(r.body)['ai_consent'], '1');
+          }
+          return _json(quizPlayFixture(questions: [q]));
+        },
+        size: const Size(320, 844),
+        textScale: 2,
+      );
+      await _tap(tester, 'Submit quiz');
+      expect(find.textContaining('Groq'), findsOneWidget);
+      await _tap(tester, 'Keep reviewing');
+      expect(submissions, 0);
+      await _tap(tester, 'Submit quiz');
+      await _tap(tester, 'Agree and submit');
+      expect(submissions, 1);
+    });
+  }
 }

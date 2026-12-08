@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <!-- Qaabil's Q/lightbulb mark, simplified for Android's monochrome status icon. -->
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M12,3.5a7.5,7.5 0,1 0,0 15a7.5,7.5 0,1 0,0 -15M12,6.5a4.5,4.5 0,1 1,0 9a4.5,4.5 0,1 1,0 -9" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M10,19.3l4,0.8v2.4l-4,-0.8zM11.4,0h1.2v2h-1.2zM5.4,1.3l1,1.7l-1,0.6l-1,-1.7zM1.5,5.4l1.7,1l-0.6,1l-1.7,-1zM0,10.4h2v1.2h-2zM1,16l1.7,-1l0.6,1l-1.7,1zM17.6,1.3l1,0.6l-1,1.7l-1,-0.6zM21.9,5.4l0.6,1l-1.7,1l-0.6,-1zM22,10.4h2v1.2h-2zM21,15l1.7,1l-0.6,1l-1.7,-1z" />
+</vector>
