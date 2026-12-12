@@ -247,12 +247,12 @@ class MemberApi {
     );
   }
 
-  Future<void> declareAgeBand(String token, String ageBand) async {
+  Future<void> declareDateOfBirth(String token, String dateOfBirth) async {
     await _request(
       'privacy/age',
       token: token,
       post: true,
-      body: {'age_band': ageBand},
+      body: {'date_of_birth': dateOfBirth},
     );
   }
 
@@ -795,6 +795,8 @@ class MemberApi {
 
   Future<Uint8List> quizFile(String token, int id, int file) =>
       _download(token, 'quiz-attempts/$id/files/$file');
+  Future<Uint8List> streakPdf(String token) => _download(token, 'streak/pdf');
+
   Future<Uint8List> quizPdf(String token, int id) =>
       _download(token, 'quiz-attempts/$id/pdf');
 

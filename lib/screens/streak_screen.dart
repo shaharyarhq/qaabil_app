@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../auth/member_session.dart';
 import '../models/learning_streak.dart';
@@ -154,6 +155,86 @@ class _StreakScreenState extends State<StreakScreen>
             const SizedBox(height: 20),
             if (_loading) const Center(child: CircularProgressIndicator()),
             if (v != null) ...[
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            title: 'Qaabil streak',
+                            text:
+                                'I have a ${v.current}-day learning streak on Qaabil! https://qaabil.io/courses',
+                          ),
+                        );
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Could not open sharing.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.share_outlined),
+                    label: const Text('Share streak'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        await SessionScope.of(context).openStreakPdf();
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Could not open streak PDF.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    label: const Text('Download PDF'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      try {
+                        final bytes = await SessionScope.of(context)
+                            .streakPdf();
+                        await SharePlus.instance.share(
+                          ShareParams(
+                            files: [
+                              XFile.fromData(
+                                bytes,
+                                mimeType: 'application/pdf',
+                              ),
+                            ],
+                            fileNameOverrides: ['qaabil-streak.pdf'],
+                            text: 'My Qaabil learning streak',
+                          ),
+                        );
+                      } catch (_) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Could not share streak PDF.'),
+                            ),
+                          );
+                        }
+                      }
+                    },
+                    icon: const Icon(Icons.ios_share_outlined),
+                    label: const Text('Share PDF'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+            ],
+
+            if (v != null) ...[
               Container(
                 padding: EdgeInsets.all(
                   MediaQuery.sizeOf(context).width < 400 ? 16 : 24,
@@ -248,7 +329,7 @@ class _StreakScreenState extends State<StreakScreen>
                     const SizedBox(height: 12),
                     Text(
                       v.rules['freezes_enabled'] == true
-                          ? 'Every ${v.rules['extra_per_freeze']} extra quizzes per day earn a Streak Freeze. You can keep up to ${v.rules['max_freezes']} Streak Freezes at a time. A Streak Freeze protects a missed day without breaking your streak. Lock in and do more!'
+                          ? 'Every ${v.rules['extra_per_freeze']} extra quizzes per day earn a Streak Freeze. You can earn up to ${v.rules['max_daily_freezes'] ?? 3} Streak Freezes per day and keep up to ${v.rules['max_freezes']} at a time. A Streak Freeze protects a missed day without breaking your streak. Lock in and do more!'
                           : 'Earning new freezes is currently disabled.',
                     ),
                     Text(

@@ -1,6 +1,6 @@
 # Qaabil mobile — current handoff
 
-Updated 2026-12-07. Start here; read linked details only when needed to keep token use low.
+Updated 2026-12-08. Start here; read linked details only when needed to keep token use low.
 
 ## Scope and owner preferences
 
@@ -11,7 +11,7 @@ Updated 2026-12-07. Start here; read linked details only when needed to keep tok
 - Be concise. Existing local demo accounts are authorized; do not create/delete real test accounts unnecessarily. Credentials belong outside docs/source/logs. Never delete a real account during tests.
 - Tell owner about Waydroid/system errors BEFORE trying repairs. Normal starts/reconnects are allowed. Latest Waydroid attempt failed with D-Bus NoReply; do not repair it silently.
 - Do not send real email/push unless specifically requested. Current test runs used isolated fixtures and fake mail only.
-- Preserve uncommitted work in BOTH repositories. No commit/push/deployment in latest privacy slices.
+- Preserve uncommitted work in BOTH repositories. Latest privacy slices committed/pushed and deployed December8; preserve unrelated changes.
 
 ## Mandatory production deployment preference
 
@@ -23,7 +23,7 @@ composer install
 php artisan migrate
 php artisan app:optimize
 ```
-Use normal `php`, NEVER an absolute PHP binary. Do not add maintenance mode, ownership/permission changes, flags or other server mutations without explaining and obtaining approval. Stop/report actual failures before extra server changes. Previous deployment caused a CSS403 through restrictive umask; repaired narrowly. Never carry private-backup umask into checkout. No production changes in current work.
+Use normal `php`, NEVER an absolute PHP binary. Do not add maintenance mode, ownership/permission changes, flags or other server mutations without explaining and obtaining approval. Stop/report actual failures before extra server changes. Previous deployment caused a CSS403 through restrictive umask; repaired narrowly. Never carry private-backup umask into checkout. December8 deployment used this normal sequence successfully.
 
 ## Implemented app features
 
@@ -90,3 +90,41 @@ See `docs/client-tasks.md` for exact14-item status. Email first5 items deployed 
 Latest upload hardening: Bunny owner marker registered beforestream, pending marker retained ifupload+immediatecleanupfail. Account deletion locksUser, includespendingowneduploads, andnewreview/upload writes serializeagainstdeletionflag. privacy:cleanup-uploads runs hourly and removes onlyoldunreferencedmanagedassets eligibleafter24h; no speculative erasure of legacyownerlessmarkerswithouttimestamps. Source migration skipsdanglinglegacyownerIDs. Newtest exercises actualuploadcontroller and bothfailurepaths withoutrealprovider/network. SourceAPI/CLIerrors generic. No additionalservercommandswereperformed.
 
 Final evidence: analysisCLEAN, exactdevelopmentAPK24.1secSUCCESSandcopiedtopreviewpath. No newdeviceinstallationafterWaydroidfailure. Actualstaffpublish/removeactionsLivewiretestPASS12assertions. Updatedpolicy/terms/deletionlocalpagesHTTP200. Currenthandoffcondensedfrom399→~90lines, fullhistorypreservedunder docs/project-history-through-2026-12-07.md. No furtherindependentengineeringworkclaimedblockedonlybyApple: backup/opsfactsandregion/providerconsentreviewalsooutstanding.
+
+## December8 release handoff (supersedes older local-only status above)
+
+- Backend main cc0b9ff pushed and deployed successfully using the five normal commands. Three privacy/moderation/upload migrations applied, Composer and optimization completed. No permission/ownership/environment changes.
+- Mobile main e7bce8d pushed. Signed universal ONLINE preview: `build/qaabil-preview/Qaabil-Android-Preview-2026-12-08.apk`, versionCode20261208, API https://qaabil.io/api/v1. Existing private preview signer preserved. SHA25677c99dd2a1ed5b665205734be06b4502647991814edb84425a9c9a6e570f5984. Signature, config, permissions and16KB alignment audits passed.
+- Certificate font cache now created at request time under writable Laravel cache using BadgeCertificatePdf; two document tests/12assertions passed. Larger email logo/Pinyon certificate and current privacy controls included in deployment.
+- User cancelled WhatsApp sending; will share APK themselves. No message or file sent. Store-readiness limitations above remain; this is a private testing build.
+
+## December11 certificate/reminder fix (LOCAL, not deployed)
+
+- Certificate logo/badge now embedded as local image data; stale full badge URLs resolve to bundled local images, missing/unsafe badge paths use gold badge fallback. No HTTP/TLS dependency. Public-root containment prevents traversal reads.
+- Reminder default now “Complete at least {remaining} {quiz_word} successfully by today to keep your {streak}-day streak going.” New2026_12_11 migration updates only saved previous default, preserves custom messages and other settings, reversible/idempotent.
+- Focused30backendtests229assertions PASS in cached PHP8.4 container with network disabled; includes image embedding/stale/missing/traversal cases and default/custom reminder migration. Demo PDF generated/rasterized; logo and badge visibly present. Preview /tmp/qaabil-certificate-check/certificate.pdf. Existing title font fell back to DejaVu Serif in isolated preview; no font change made in this slice.
+- DDEV startup image build stalled; cancelled, no system repair. HostPHP8.3 cannot run project dependencies; used cached qaabil PHP8.4 image with SQLite in-memory tests. No production changes, email or push sent; no app rebuild needed for server-side fixes.
+
+## December12 push and APK
+
+- Backend certificate/reminder fixes committed a35da6c and pushed to qaabil web main. Production server NOT deployed in this task; run owner's exact five-command sequence before expecting live results. Tests from December11:30/229 assertions, visual PDF images.
+- Fresh online preview APK `build/qaabil-preview/Qaabil-Android-Preview-2026-12-12.apk` built from mobile e7bce8d, versionCode20261212, production API, existing preview signing certificate verified same as Dec8. No new Flutter feature code; backend changes need server deploy, not APK. Mobile generated Gradle report deliberately unstaged.
+
+## December12 production deployment
+
+- User requested deploy. Production reached via SSH password dialog; followed exact normal sequence: `git pull origin main`, `composer install`, `php artisan migrate` (interactive Yes), `php artisan app:optimize`. All succeeded. Production HEAD a35da6c, reminder saved default contains “by today”; public courses and logo HTTP200. Existing server untracked caches/.htaccess preserved. SSH control connection closed. No other production mutation.
+
+## December12 checklist work in progress (LOCAL, not pushed/deployed)
+
+- User clarified that initial launch remains13+; under13 accounts/courses later. Current code changes add DOB at web registration and existing-member web/app safety gate, derive age band, and retain under13 protected mode. Backend migration adds nullable date_of_birth. Privacy/terms text adjusted. API and app gate are coordinated; old preview APK must not be paired with a DOB-only deployed API without compatibility handling.
+- Other local changes: dashboard streak fire artwork, dotted web streak instructions, admin push explanation/status, larger member ID photo and Member since date. These are uncommitted and untested visually; do not claim deployed. Backend focused15tests168assertions pass; Flutter privacy gate4tests and analysis pass. Existing old user accounts keep stored age band until DOB collected.
+- Still outstanding from sheet: phone notification icon verification, freeze daily earning rule/copy, final ID-card visual QA, streak share/PDF, full DOB registration tests and migration compatibility, further device checks. Do not deploy or push current partial slice until coordinated and tested.
+
+## December12 Phase 5/6 checklist completion (supersedes earlier pending list)
+
+- Website commit 2f4d17d pushed and deployed with exact normal sequence; production migration adds nullable member DOB. Initial registration uses DOB and derives 13–17/18+ privacy band; under13 remains blocked until child courses/safeguards are ready. Existing app age-band POST remains accepted for preview compatibility. Existing members can provide DOB at privacy gate. Privacy/terms disclosures updated.
+- Streak freeze earning now has a separately configurable per-day cap (default3) and stored cap (default3). Old days without new field use default3; website/app copy reflects both values.
+- Website streak dashboard displays fire art; instructions are bullets; admin page explains push config/status. FCM includes HTTPS Qaabil logo image in rich notification; Android status icon remains monochrome Qaabil Q. Device appearance remains unverified due ADB local listener error; no system repairs attempted. iOS/APNs still needs real device/developer credentials.
+- ID card image circle enlarged, Member since follows Issued; rendered sample PDF visually checked. Streak PDF is private on web and API, includes name/day/best/freezes/today/timezone; website has sharing + PDF download, app has native share sheet for text/PDF and PDF open. Sample PDF visual check passed. Native share_plus13.3.1 added; iOS minimum already15.
+- Backend focused45tests/385assertions plus final private web/API PDF tests passed; Flutter89tests and analysis clean. Vite build succeeded despite Node advisory. Live website registration/CSS/logo assets HTTP200, commit2f4d17d. APK build/signature verification pending at time of this note. No claim of App Store readiness or device push verification.
+- Final online testing APK built successfully with versionCode2026121201: `build/qaabil-preview/Qaabil-Android-Preview-2026-12-12-Phase56.apk` (60,364,532 bytes; SHA256 853815471af36695da2ebd0ee25c473eeb6bae0701ed78bdf0a69c14e0aab1f0). Existing private preview signing certificate matched December8/12 previews. All3 Android ABIs contain live API and streak PDF endpoint; no DDEV/localhost8080 URL. Qaabil status icon present in Android resources. Current build remains testing-only with preview application ID; no iPhone build/device claim.

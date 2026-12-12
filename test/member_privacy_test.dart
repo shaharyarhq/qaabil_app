@@ -30,7 +30,8 @@ void main() {
         baseUrl: 'https://example.test/api/v1',
         client: MockClient((r) async {
           if (r.url.path.endsWith('/privacy/age')) {
-            age = Uri.splitQueryString(r.body)['age_band'];
+            final birth = Uri.splitQueryString(r.body)['date_of_birth'];
+            age = birth == null ? null : 'under13';
             return http.Response('{}', 200);
           }
           return http.Response(
@@ -58,9 +59,11 @@ void main() {
       );
       await session.refreshStreak();
       expect(session.member, isNotNull);
-      expect(find.text('Which age range are you in?'), findsOneWidget);
-      await tester.tap(find.text('Under 13'));
-      await tester.pump();
+      expect(find.text('When were you born?'), findsOneWidget);
+      await tester.tap(find.text('Choose date of birth'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Continue'));
       await tester.pumpAndSettle();
       expect(age, 'under13');

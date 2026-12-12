@@ -55,3 +55,6 @@ app.*.map.json
 # Local Firebase client configuration; backend private keys never belong here.
 /android/app/google-services.json
 /ios/Runner/GoogleService-Info.plist
+
+# Gradle/Kotlin generated caches
+/android/.kotlin/

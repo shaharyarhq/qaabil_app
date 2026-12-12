@@ -205,6 +205,23 @@ class MemberSession extends ChangeNotifier {
   Future<void> openQuizPdf(int id) =>
       _openProgressReport(id, 'quiz-result-$id.pdf', api.quizPdf);
 
+  Future<Uint8List> streakPdf() => _authorized(api.streakPdf);
+
+  Future<void> openStreakPdf() async {
+    final token = _token;
+    final bytes = await streakPdf();
+    await _noteFiles.open(
+      LessonNote(
+        id: 0,
+        name: 'qaabil-streak.pdf',
+        size: bytes.length,
+        mime: 'application/pdf',
+      ),
+      bytes,
+      () => _token != null && token == _token && member != null,
+    );
+  }
+
   LearningStreak? _cachedStreak;
   String? _streakToken;
   Future<void>? _refreshingStreak;
@@ -453,10 +470,10 @@ class MemberSession extends ChangeNotifier {
     );
   }
 
-  Future<void> declareAgeBand(String ageBand) async {
+  Future<void> declareDateOfBirth(String dateOfBirth) async {
     final token = _token;
     if (token == null) throw const ApiException('Please sign in again.');
-    await api.declareAgeBand(token, ageBand);
+    await api.declareDateOfBirth(token, dateOfBirth);
     final updated = await api.me(token);
     if (_token == token) {
       member = updated;

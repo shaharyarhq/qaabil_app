@@ -14,7 +14,7 @@ class MemberPrivacyGate extends StatefulWidget {
 }
 
 class _MemberPrivacyGateState extends State<MemberPrivacyGate> {
-  String? _choice;
+  DateTime? _birthDate;
   String? _error;
   bool _busy = false;
   Future<void> _save() async {
@@ -23,7 +23,8 @@ class _MemberPrivacyGateState extends State<MemberPrivacyGate> {
       _error = null;
     });
     try {
-      await SessionScope.of(context).declareAgeBand(_choice!);
+      await SessionScope.of(context)
+          .declareDateOfBirth(_birthDate!.toIso8601String().substring(0, 10));
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -56,42 +57,46 @@ class _MemberPrivacyGateState extends State<MemberPrivacyGate> {
             ),
             const SizedBox(height: 16),
             Text(
-              unknown ? 'Which age range are you in?' : 'Protected mode',
+              unknown ? 'When were you born?' : 'Protected mode',
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 12),
             Text(
               unknown
-                  ? 'We use your age range to apply privacy protections. We do not need your exact date of birth. Please choose accurately; this cannot be changed here later.'
+                  ? 'Enter your date of birth so we can apply the right privacy protections. Qaabil membership is currently for ages 13 and above.'
                   : 'Qaabil currently supports members aged 13 and above. Under-13 member access is unavailable. AI sharing, uploads, public reviews, third-party playback and mobile push are blocked. You can sign out to browse the public course catalogue.',
             ),
             if (unknown) ...[
               const SizedBox(height: 16),
-              for (final entry in const {
-                'under13': 'Under 13',
-                'teen': '13–17',
-                'adult': '18 or older',
-              }.entries)
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    _choice == entry.key
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_off,
-                  ),
-                  title: Text(entry.value),
-                  selected: _choice == entry.key,
-                  onTap: _busy
-                      ? null
-                      : () => setState(() => _choice = entry.key),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.cake_outlined),
+                title: Text(
+                  _birthDate == null
+                      ? 'Choose date of birth'
+                      : '${_birthDate!.day}/${_birthDate!.month}/${_birthDate!.year}',
                 ),
+                onTap: _busy
+                    ? null
+                    : () async {
+                        final date = await showDatePicker(
+                          context: context,
+                          initialDate: DateTime(DateTime.now().year - 18),
+                          firstDate: DateTime(1900),
+                          lastDate: DateTime.now(),
+                        );
+                        if (date != null && mounted) {
+                          setState(() => _birthDate = date);
+                        }
+                      },
+              ),
               if (_error != null)
                 Text(
                   _error!,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                 ),
               FilledButton(
-                onPressed: _choice == null || _busy ? null : _save,
+                onPressed: _birthDate == null || _busy ? null : _save,
                 child: Text(_busy ? 'Saving…' : 'Continue'),
               ),
             ],
