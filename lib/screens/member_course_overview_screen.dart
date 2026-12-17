@@ -683,37 +683,38 @@ class _CourseProgressState extends State<_CourseProgress> {
         .firstOrNull;
     final summary = _OverviewPanel(
       title: 'My Progress',
-      subtitle: '${progress.started} of ${progress.total} objectives marked',
+      subtitle:
+          '${progress.attemptedAssessments} of ${progress.requiredAssessments} required assessments attempted · ${progress.completionPending} awaiting grading',
       trailing: Text(
-        '${progress.coveragePercent}%',
+        '${progress.completionLabel}%',
         style: palette.heading.copyWith(fontSize: 22),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 18,
         children: [
-          if (progress.total > 0)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 8,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (final slice in slices)
-                      if (slice.count > 0)
-                        Expanded(
-                          flex: slice.count,
-                          child: ColoredBox(
-                            color: slice.label == 'Not Started'
-                                ? palette.border
-                                : slice.color,
-                          ),
-                        ),
-                  ],
-                ),
-              ),
+          LinearProgressIndicator(
+            value: (progress.displayedCompletionPercent / 100).clamp(0, 1),
+            minHeight: 8,
+            color: palette.heading.color,
+            backgroundColor: palette.border,
+            semanticsLabel: 'Weighted course completion',
+            semanticsValue: '${progress.completionLabel}%',
+          ),
+          Text(
+            'Objective quizzes, chapter tests and section tests each contribute one-third.',
+            style: palette.caption,
+          ),
+          for (final entry in progress.assessments.entries)
+            Text(
+              '${switch (entry.key) {
+                "objectives" => "Objective quizzes",
+                "chapters" => "Chapter tests",
+                _ => "Section tests",
+              }}: ${entry.value.completed}/${entry.value.required} · ${entry.value.contribution.toStringAsFixed(2)}% of course',
+              style: palette.caption,
             ),
+          Text('Learning objective performance', style: palette.heading),
           LayoutBuilder(
             builder: (context, constraints) => _PanelGrid(
               columns:
@@ -768,7 +769,7 @@ class _CourseProgressState extends State<_CourseProgress> {
                     children: [
                       Text(
                         selected == null
-                            ? '${progress.coveragePercent}%'
+                            ? '${progress.total > 0 ? (progress.started / progress.total * 100).round() : 0}%'
                             : '${selected.count}',
                         style: palette.heading.copyWith(fontSize: 26),
                       ),

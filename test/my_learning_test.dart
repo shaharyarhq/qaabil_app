@@ -43,11 +43,21 @@ const _progress = {
   'behind': 1,
   'practice': 1,
   'mastery': 1,
-  'coverage_percent': 60,
+  'coverage_percent': 33,
+  'completion_percent': 33.33,
   'mastery_percent': 20,
   'completion_required': 10,
   'completion_completed': 6,
   'completion_pending': 1,
+  'assessments': {
+    'objectives': {
+      'required': 6,
+      'completed': 6,
+      'contribution_percent': 33.33,
+    },
+    'chapters': {'required': 3, 'completed': 0, 'contribution_percent': 0},
+    'sections': {'required': 1, 'completed': 0, 'contribution_percent': 0},
+  },
 };
 Map<String, dynamic> _course({int id = 41, String name = 'Real Accounting'}) =>
     {
@@ -169,10 +179,30 @@ void main() {
       expect(find.text('View Real Accounting'), findsOneWidget);
       expect(find.text('Download Report'), findsOneWidget);
       await tester.scrollUntilVisible(
-        find.text('3 of 5 objectives marked'),
+        find.text(
+          '6 of 10 required assessments attempted · 1 awaiting grading',
+        ),
         250,
       );
-      expect(find.text('3 of 5 objectives marked'), findsOneWidget);
+      expect(
+        find.text(
+          '6 of 10 required assessments attempted · 1 awaiting grading',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('33.33%'), findsOneWidget);
+      expect(
+        find.text('Objective quizzes: 6/6 · 33.33% of course'),
+        findsOneWidget,
+      );
+      final completionBar = tester.widget<LinearProgressIndicator>(
+        find.byWidgetPredicate(
+          (widget) =>
+              widget is LinearProgressIndicator &&
+              widget.semanticsLabel == 'Weighted course completion',
+        ),
+      );
+      expect(completionBar.value, closeTo(0.3333, 0.00001));
       await tester.scrollUntilVisible(
         find.text('Learning Objectives — RAG'),
         250,
@@ -440,7 +470,7 @@ void main() {
         return _json(_page());
       });
       expect(find.text('Real Accounting'), findsOneWidget);
-      expect(find.text('60% assessments attempted'), findsOneWidget);
+      expect(find.text('33.33% course completed'), findsOneWidget);
       expect(
         find.textContaining(
           '6 of 10 required assessments · 1 awaiting grading',

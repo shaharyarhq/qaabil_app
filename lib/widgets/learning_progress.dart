@@ -16,23 +16,37 @@ class LearningProgressView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${progress.coveragePercent}% assessments attempted',
+          '${progress.completionLabel}% course completed',
           style: AppTextStyles.label,
         ),
         const SizedBox(height: AppSpacing.sm),
         LinearProgressIndicator(
-          value: (progress.coveragePercent / 100).clamp(0, 1),
+          value: (progress.displayedCompletionPercent / 100).clamp(0, 1),
           minHeight: 16,
           borderRadius: BorderRadius.circular(10),
           backgroundColor: AppPalette.of(context).navyTint,
           semanticsLabel: 'Assessment completion',
-          semanticsValue: '${progress.coveragePercent}%',
+          semanticsValue: '${progress.completionLabel}%',
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
           '${progress.attemptedAssessments} of ${progress.requiredAssessments} required assessments · ${progress.completionPending} awaiting grading · ${progress.masteryPercent}% objectives mastered',
           style: AppTextStyles.caption,
         ),
+        const SizedBox(height: AppSpacing.sm),
+        const Text(
+          'Objective quizzes, chapter tests and section tests each contribute one-third.',
+          style: AppTextStyles.caption,
+        ),
+        for (final entry in progress.assessments.entries)
+          Text(
+            '${switch (entry.key) {
+              "objectives" => "Objective quizzes",
+              "chapters" => "Chapter tests",
+              _ => "Section tests",
+            }}: ${entry.value.completed}/${entry.value.required} · ${entry.value.contribution.toStringAsFixed(2)}% of course',
+            style: AppTextStyles.caption,
+          ),
         const SizedBox(height: AppSpacing.md),
         const Text(
           'Learning objective performance',

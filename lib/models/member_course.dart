@@ -11,12 +11,21 @@ class LearningProgress {
     required this.mastery,
     required this.coveragePercent,
     required this.masteryPercent,
+    this.completionPercent,
+    this.assessments = const {},
     this.completionRequired,
     this.completionCompleted,
     this.completionPending = 0,
   });
   final int total, started, notStarted, behind, practice, mastery;
   final int coveragePercent, masteryPercent;
+  final double? completionPercent;
+  final Map<String, AssessmentCompletion> assessments;
+  double get displayedCompletionPercent =>
+      completionPercent ?? coveragePercent.toDouble();
+  String get completionLabel => displayedCompletionPercent % 1 == 0
+      ? displayedCompletionPercent.toStringAsFixed(0)
+      : displayedCompletionPercent.toStringAsFixed(2);
   final int? completionRequired, completionCompleted;
   final int completionPending;
   int get requiredAssessments => completionRequired ?? total;
@@ -32,9 +41,32 @@ class LearningProgress {
         mastery: json['mastery'] as int,
         coveragePercent: json['coverage_percent'] as int,
         masteryPercent: json['mastery_percent'] as int,
+        completionPercent: (json['completion_percent'] as num?)?.toDouble(),
+        assessments: (json['assessments'] as Map<String, dynamic>? ?? {}).map(
+          (key, value) => MapEntry(
+            key,
+            AssessmentCompletion.fromJson(value as Map<String, dynamic>),
+          ),
+        ),
         completionRequired: json['completion_required'] as int?,
         completionCompleted: json['completion_completed'] as int?,
         completionPending: json['completion_pending'] as int? ?? 0,
+      );
+}
+
+class AssessmentCompletion {
+  const AssessmentCompletion({
+    required this.required,
+    required this.completed,
+    required this.contribution,
+  });
+  final int required, completed;
+  final double contribution;
+  factory AssessmentCompletion.fromJson(Map<String, dynamic> json) =>
+      AssessmentCompletion(
+        required: json['required'] as int,
+        completed: json['completed'] as int,
+        contribution: (json['contribution_percent'] as num? ?? 0).toDouble(),
       );
 }
 

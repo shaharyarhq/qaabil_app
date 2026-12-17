@@ -374,7 +374,7 @@ class _LearningCourseRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = course.progress!;
-    final coverage = progress.coveragePercent;
+    final coverage = progress.displayedCompletionPercent;
     final progressColor = switch (coverage) {
       <= 0 => const Color(0xFFF43F5E),
       <= 50 => const Color(0xFFFB923C),
@@ -400,9 +400,12 @@ class _LearningCourseRow extends StatelessWidget {
           color: progressColor,
           backgroundColor: progressColor.withValues(alpha: .15),
           semanticsLabel: 'Assessment completion',
-          semanticsValue: '$coverage%',
+          semanticsValue: '${progress.completionLabel}%',
         ),
-        Text('$coverage% assessments attempted', style: AppTextStyles.label),
+        Text(
+          '${progress.completionLabel}% course completed',
+          style: AppTextStyles.label,
+        ),
         Text(
           '${progress.attemptedAssessments} of ${progress.requiredAssessments} required assessments · ${progress.completionPending} awaiting grading · ${progress.masteryPercent}% objectives mastered',
           style: AppTextStyles.caption,
