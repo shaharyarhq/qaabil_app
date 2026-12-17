@@ -5,7 +5,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_text_styles.dart';
 import '../theme/app_tokens.dart';
 
-/// Coverage and mastery are separate: needing practice still counts as started.
+/// Completion includes every required assessment; objective performance is separate.
 class LearningProgressView extends StatelessWidget {
   const LearningProgressView({super.key, required this.progress});
   final LearningProgress progress;
@@ -16,7 +16,7 @@ class LearningProgressView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${progress.coveragePercent}% objectives started',
+          '${progress.coveragePercent}% assessments attempted',
           style: AppTextStyles.label,
         ),
         const SizedBox(height: AppSpacing.sm),
@@ -25,15 +25,19 @@ class LearningProgressView extends StatelessWidget {
           minHeight: 16,
           borderRadius: BorderRadius.circular(10),
           backgroundColor: AppPalette.of(context).navyTint,
-          semanticsLabel: 'Objectives started',
+          semanticsLabel: 'Assessment completion',
           semanticsValue: '${progress.coveragePercent}%',
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
-          '${progress.started} of ${progress.total} objectives · ${progress.masteryPercent}% mastered',
+          '${progress.attemptedAssessments} of ${progress.requiredAssessments} required assessments · ${progress.completionPending} awaiting grading · ${progress.masteryPercent}% objectives mastered',
           style: AppTextStyles.caption,
         ),
         const SizedBox(height: AppSpacing.md),
+        const Text(
+          'Learning objective performance',
+          style: AppTextStyles.label,
+        ),
         Wrap(
           spacing: AppSpacing.md,
           runSpacing: AppSpacing.sm,

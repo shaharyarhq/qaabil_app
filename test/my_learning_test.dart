@@ -45,6 +45,9 @@ const _progress = {
   'mastery': 1,
   'coverage_percent': 60,
   'mastery_percent': 20,
+  'completion_required': 10,
+  'completion_completed': 6,
+  'completion_pending': 1,
 };
 Map<String, dynamic> _course({int id = 41, String name = 'Real Accounting'}) =>
     {
@@ -354,12 +357,12 @@ void main() {
       await tester.pumpAndSettle();
       expect(courseRequests, 2);
       expect(_statusMarker('Mastery'), findsOneWidget);
-      expect(find.textContaining('40% mastered'), findsOneWidget);
+      expect(find.textContaining('40% objectives mastered'), findsOneWidget);
 
       await tester.pageBack();
       await tester.pumpAndSettle();
       expect(find.text('Real Accounting'), findsOneWidget);
-      expect(find.textContaining('40% mastered'), findsOneWidget);
+      expect(find.textContaining('40% objectives mastered'), findsOneWidget);
     },
   );
 
@@ -437,8 +440,13 @@ void main() {
         return _json(_page());
       });
       expect(find.text('Real Accounting'), findsOneWidget);
-      expect(find.text('60% objectives started'), findsOneWidget);
-      expect(find.textContaining('20% mastered'), findsOneWidget);
+      expect(find.text('60% assessments attempted'), findsOneWidget);
+      expect(
+        find.textContaining(
+          '6 of 10 required assessments · 1 awaiting grading',
+        ),
+        findsOneWidget,
+      );
       await tester.ensureVisible(find.text('Open course'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Open course'));

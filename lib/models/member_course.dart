@@ -11,9 +11,16 @@ class LearningProgress {
     required this.mastery,
     required this.coveragePercent,
     required this.masteryPercent,
+    this.completionRequired,
+    this.completionCompleted,
+    this.completionPending = 0,
   });
   final int total, started, notStarted, behind, practice, mastery;
   final int coveragePercent, masteryPercent;
+  final int? completionRequired, completionCompleted;
+  final int completionPending;
+  int get requiredAssessments => completionRequired ?? total;
+  int get attemptedAssessments => completionCompleted ?? started;
 
   factory LearningProgress.fromJson(Map<String, dynamic> json) =>
       LearningProgress(
@@ -25,6 +32,9 @@ class LearningProgress {
         mastery: json['mastery'] as int,
         coveragePercent: json['coverage_percent'] as int,
         masteryPercent: json['mastery_percent'] as int,
+        completionRequired: json['completion_required'] as int?,
+        completionCompleted: json['completion_completed'] as int?,
+        completionPending: json['completion_pending'] as int? ?? 0,
       );
 }
 
