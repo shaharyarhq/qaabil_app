@@ -81,7 +81,8 @@ class _LessonVideoScreenState extends State<LessonVideoScreen> {
       if (files.any((file) => file.kind == 'quiz_attachments') ||
           details?.quizUrl != null)
         (_LessonTab.videoNotes, 'Video notes', 0),
-      if (files.any((file) => file.kind == 'objective_notes'))
+      if (files.any((file) => file.kind == 'objective_notes') ||
+          details?.objectiveQuizId != null)
         (
           _LessonTab.objectiveNotes,
           compact ? 'Objective' : 'Objective resources',
@@ -195,6 +196,9 @@ class _LessonVideoScreenState extends State<LessonVideoScreen> {
                     .where((file) => file.kind == _tab.materialKind)
                     .toList(),
                 quizUrl: _tab == _LessonTab.videoNotes ? details.quizUrl : null,
+                objectiveQuizId: _tab == _LessonTab.objectiveNotes
+                    ? details.objectiveQuizId
+                    : null,
               ),
             },
       ],

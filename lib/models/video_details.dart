@@ -46,11 +46,13 @@ class VideoDetails {
     this.submittedAt,
     this.approvedBy,
     this.quizUrl,
+    this.objectiveQuizId,
   });
   final String description, status;
   final String? language, approvedBy;
   final DateTime? submittedAt;
   final Uri? quizUrl;
+  final int? objectiveQuizId;
   final CourseContext course, section, chapter, objective;
   final List<VideoMaterial> materials;
   final List<LessonVideo> related;
@@ -83,6 +85,7 @@ class VideoDetails {
               link.userInfo.isEmpty
           ? link
           : null,
+      objectiveQuizId: json['objective_quiz_id'] as int?,
     );
   }
 }

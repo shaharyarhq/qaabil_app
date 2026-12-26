@@ -8,6 +8,7 @@ import 'package:http/testing.dart';
 import 'package:qaabil_mobile/auth/member_session.dart';
 import 'package:qaabil_mobile/models/video_details.dart';
 import 'package:qaabil_mobile/screens/lesson_video_screen.dart';
+import 'package:qaabil_mobile/screens/quiz_introduction_screen.dart';
 import 'package:qaabil_mobile/services/member_api.dart';
 
 class _Store implements TokenStore {
@@ -95,6 +96,7 @@ Future<MemberSession> _open(
   WidgetTester tester,
   Future<http.Response> Function(http.Request) handler, {
   bool materials = false,
+  int? objectiveQuizId,
   Size size = const Size(390, 1400),
   TextScaler textScaler = TextScaler.noScaling,
 }) async {
@@ -123,7 +125,12 @@ Future<MemberSession> _open(
         });
       }
       if (r.url.path.endsWith('/details')) {
-        return _json({'data': _details(materials: materials)});
+        return _json({
+          'data': {
+            ..._details(materials: materials),
+            'objective_quiz_id': objectiveQuizId,
+          },
+        });
       }
       return handler(r);
     }),
@@ -160,6 +167,66 @@ Future<void> _tab(WidgetTester tester, String label) async {
 }
 
 void main() {
+  for (final materials in [false, true]) {
+    testWidgets(
+      'Objective quiz opens natively ${materials ? 'with' : 'without'} objective notes',
+      (tester) async {
+        var starts = 0;
+        await _open(
+          tester,
+          (request) async {
+            expect(request.method, 'POST');
+            expect(request.url.path, '/api/v1/member/quizzes/72/attempt');
+            starts++;
+            return _json({
+              'data': {
+                'id': 345,
+                'quiz_id': 72,
+                'title': 'Real Objective quiz',
+                'course_name': 'Real Course',
+                'level': 'objective',
+                'question_count': 1,
+                'total_marks': 1,
+                'status': 'in_progress',
+                'resumed': false,
+                'web_path': '/member/quiz/72/take',
+                'instructions': ['Answer the objective quiz.'],
+              },
+            }, 201);
+          },
+          materials: materials,
+          objectiveQuizId: 72,
+          size: const Size(320, 1000),
+          textScaler: const TextScaler.linear(2),
+        );
+        expect(starts, 0);
+        await _tab(tester, 'Objective');
+        final button = find.text('Take the objective quiz');
+        expect(button, findsOneWidget);
+        expect(find.text('Take the quiz'), findsNothing);
+        expect(starts, 0);
+        await tester.ensureVisible(button);
+        await tester.tap(button);
+        await tester.pumpAndSettle();
+        expect(starts, 1);
+        expect(find.byType(QuizIntroductionScreen), findsOneWidget);
+        expect(find.text('Real Objective quiz'), findsOneWidget);
+        Navigator.of(tester.element(find.byType(QuizIntroductionScreen))).pop();
+        await tester.pumpAndSettle();
+        expect(find.text('Take the objective quiz'), findsOneWidget);
+        expect(starts, 1);
+      },
+    );
+  }
+
+  testWidgets('No Objective tab without notes or an available quiz', (
+    tester,
+  ) async {
+    await _open(tester, (_) async => _json(_reviews()));
+    expect(find.widgetWithText(TextButton, 'Objective'), findsNothing);
+    expect(find.text('Take the objective quiz'), findsNothing);
+  });
+
   testWidgets(
     'Lesson tabs scroll on a small phone and related videos sit beside the player on a wide display',
     (tester) async {

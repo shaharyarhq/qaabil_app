@@ -307,11 +307,13 @@ class VideoMaterials extends StatefulWidget {
     required this.videoId,
     required this.files,
     this.quizUrl,
+    this.objectiveQuizId,
   });
 
   final int videoId;
   final List<VideoMaterial> files;
   final Uri? quizUrl;
+  final int? objectiveQuizId;
 
   @override
   State<VideoMaterials> createState() => _VideoMaterialsState();
@@ -385,6 +387,16 @@ class _VideoMaterialsState extends State<VideoMaterials> {
           error,
           style: AppTextStyles.body.copyWith(
             color: AppPalette.of(context).error,
+          ),
+        ),
+      if (widget.objectiveQuizId case final quizId?)
+        FilledButton.icon(
+          icon: const Icon(Icons.fact_check_outlined),
+          label: const Text('Take the objective quiz'),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => QuizIntroductionScreen(quizId: quizId),
+            ),
           ),
         ),
       if (widget.quizUrl case final url?)
